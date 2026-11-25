@@ -6,6 +6,7 @@ import { findOutletById, type Outlet } from '../core/registry.ts';
 import { type ArticleModel, effective, type Field } from '../core/types.ts';
 import { normalizeInput } from '../core/url.ts';
 import { createExportActions, type ExportActions } from '../export/actions.ts';
+import { REDDIT_COMMENT_NOTICE } from '../net/adapters/reddit.ts';
 import {
   loadImage,
   loadImageFromBlob,
@@ -74,6 +75,8 @@ const MESSAGES = {
   rate: 'Too many requests right now. Try again in a minute.',
   fetch: "We couldn't read that page. Try the bookmarklet, or paste the page source.",
   hn: "Hacker News didn't answer. Try again in a minute.",
+  reddit:
+    "Reddit didn't share this post. It may be removed, private or age-restricted. Open it and use the bookmarklet, or paste the page source.",
   unknown: 'Something went wrong while reading that page. Try again, or paste the page source.',
   bookmarklet:
     "The bookmarklet's data wasn't valid. Run the bookmarklet again, or paste the page source.",
@@ -106,6 +109,7 @@ function noticesFor(model: ArticleModel): string[] {
   const notes: string[] = [];
   if (model.provenance.includes('bookmarklet')) notes.push('Read from the page you were viewing');
   if (model.provenance.includes('paste')) notes.push('Read from the page source you pasted');
+  if (model.extras?.reddit?.fromComment) notes.push(REDDIT_COMMENT_NOTICE);
   return notes;
 }
 
@@ -286,11 +290,13 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
               ? MESSAGES.rate
               : failure?.code === 'FETCH_FAILED'
                 ? MESSAGES.fetch
-                : failure?.code === 'HN_COMMENT'
+                : failure?.code === 'HN_COMMENT' || failure?.code === 'REDDIT_SHARE_LINK'
                   ? failure.message
                   : failure?.code === 'HN_UNAVAILABLE'
                     ? MESSAGES.hn
-                    : MESSAGES.unknown;
+                    : failure?.code === 'REDDIT_UNAVAILABLE'
+                      ? MESSAGES.reddit
+                      : MESSAGES.unknown;
       set((s) => ({
         ...s,
         phase: 'landing',

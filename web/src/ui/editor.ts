@@ -143,7 +143,8 @@ export function createEditor(store: Store<AppState>, deps: EditorDeps): Editor {
     const blocked = a.status === 'blocked' || a.blockKind === 'no-metadata';
     const message = blocked
       ? blockedMessage(a)
-      : 'Only some details were found. Check the headline and add an image if needed.';
+      : (a.partialNote ??
+        'Only some details were found. Check the headline and add an image if needed.');
     const act = (label: string, run: () => void, primary = false) =>
       h(
         'button',
