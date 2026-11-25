@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Outlet } from '../../src/core/registry.ts';
 import type { ArticleModel } from '../../src/core/types.ts';
 import {
+  REDDIT_PAGE_NOTE,
   REDDIT_PARTIAL_NOTE,
   REDDIT_SHARE_MESSAGE,
+  REDDIT_SHORT_MESSAGE,
   redditOembedUrl,
 } from '../../src/net/adapters/reddit.ts';
 import {
@@ -424,6 +426,32 @@ describe('Reddit adapter through the pipeline', () => {
     await expect(resolveArticle(CANONICAL, options(r))).rejects.toMatchObject({
       code: 'RATE_LIMITED',
     });
+  });
+
+  it.each(['https://redd.it/1q2w3e4', 'https://www.reddit.com/comments/1q2w3e4/'])(
+    'asks for the full address of %s without asking Reddit',
+    async (link) => {
+      const r = rig({ text: () => reply() });
+      await expect(resolveArticle(link, options(r))).rejects.toMatchObject({
+        code: 'REDDIT_SHORT_LINK',
+        message: REDDIT_SHORT_MESSAGE,
+      });
+      expect(r.calls).toEqual([]);
+    },
+  );
+
+  it('says that a card read from a Reddit page needs checking, and only for Reddit', async () => {
+    const r = rig({ text: () => undefined });
+    const quiet = options(r, { outlets: OUTLETS, enrich: false });
+    const page =
+      '<!doctype html><html><head><meta property="og:title" content="A post about slides">' +
+      '<meta property="og:description" content="Some preview text, long enough to count.">' +
+      '</head><body></body></html>';
+    const reddit = await resolveFromHtml(page, CANONICAL, 'paste', quiet);
+    expect(reddit.status).toBe('partial');
+    expect(reddit.partialNote).toBe(REDDIT_PAGE_NOTE);
+    const other = await resolveFromHtml(page, 'https://www.example.test/story', 'paste', quiet);
+    expect(other.partialNote).toBeUndefined();
   });
 
   it('follows a share link once to find the post', async () => {

@@ -112,3 +112,28 @@ describe('oembedToExtraction', () => {
     expect(oembedToExtraction({ title: TITLE }, { id: POST_ID }).kicker).toEqual([]);
   });
 });
+
+describe('the address on the card', () => {
+  /** The address built from a reply whose link to the post is `link`. */
+  const address = (link: string, post: Parameters<typeof redditCanonical>[0]) =>
+    oembedToExtraction({ ...OEMBED_REPLY, html: OEMBED_REPLY.html.replace(CANONICAL, link) }, post)
+      .canonical[0]?.value;
+
+  it("leaves out the query string of the reply's link", () => {
+    const link = `${CANONICAL}?ref=share&amp;ref_source=embed`;
+    expect(address(link, { id: POST_ID, subreddit: SUB })).toBe(CANONICAL);
+  });
+
+  it('ignores a link to another post', () => {
+    const link = 'https://www.reddit.com/r/Other/comments/zzz999/other_post/';
+    expect(address(link, { id: POST_ID, subreddit: SUB })).toBe(
+      `https://www.reddit.com/r/CardMakers/comments/1q2w3e4/`,
+    );
+  });
+
+  it('keeps the slug of the pasted link', () => {
+    expect(address(CANONICAL, { id: POST_ID, subreddit: 'cardmakers', slug: 'typed' })).toBe(
+      'https://www.reddit.com/r/CardMakers/comments/1q2w3e4/typed/',
+    );
+  });
+});

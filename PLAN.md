@@ -546,9 +546,9 @@ Classify the block for UX copy: `challenge`, `paywall-wall` (402), `geo` (451), 
 
 **Reddit adapter** (`net/adapters/reddit.ts`, v0.2)
 
-- Post pages answer the app with a bot check, so post, comment, `redd.it` and share links are read from `https://www.reddit.com/oembed` through the proxy: title, author and subreddit, with no text or date. The card is marked partial.
+- Post pages answer the app with a bot check, so post, comment and share links are read from `https://www.reddit.com/oembed` through the proxy: title, author and subreddit, with no text or date. The card is marked partial. The endpoint refuses an address without a subreddit or profile, so `redd.it` and `/comments/<id>` links ask for the full address. The card's address is rebuilt from the post id, never copied from the reply.
 - Reddit's bot-check page counts as blocked (`name="js_challenge"`, §5.7).
-- The bookmarklet and pasted source have no Reddit-specific handling yet. Design: `docs/superpowers/specs/2026-11-25-reddit-posts-design.md`; decisions: ADR 0008.
+- The bookmarklet and pasted source have no Reddit-specific handling yet, and the card says to check it. Design: `docs/superpowers/specs/2026-11-25-reddit-posts-design.md`; decisions: ADR 0008.
 
 ### 5.9 Data model (`core/types.ts`)
 
@@ -1179,7 +1179,7 @@ General rule: every milestone ends with green lint, typecheck and tests, a succe
 
 ### v0.2 — Reddit posts
 
-- [x] **Reddit link cards.** Post, comment, short and share links make a card from Reddit's embed endpoint, and the bot-check page counts as blocked. Design: `docs/superpowers/specs/2026-11-25-reddit-posts-design.md`; plan: `docs/superpowers/plans/2026-11-25-reddit-posts.md`; ADR 0008.
+- [x] **Reddit link cards.** Post, comment and share links make a card from Reddit's embed endpoint, short links ask for the full address, and the bot-check page counts as blocked. Design: `docs/superpowers/specs/2026-11-25-reddit-posts-design.md`; plan: `docs/superpowers/plans/2026-11-25-reddit-posts.md`; ADR 0008.
 - [ ] **Reddit page route.** Text and date from the bookmarklet and pasted source (the plan's Task 6). It waits for a saved copy of a real post page.
 
 ### Phase 2 — v1.0

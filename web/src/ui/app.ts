@@ -290,7 +290,9 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
               ? MESSAGES.rate
               : failure?.code === 'FETCH_FAILED'
                 ? MESSAGES.fetch
-                : failure?.code === 'HN_COMMENT' || failure?.code === 'REDDIT_SHARE_LINK'
+                : failure?.code === 'HN_COMMENT' ||
+                    failure?.code === 'REDDIT_SHARE_LINK' ||
+                    failure?.code === 'REDDIT_SHORT_LINK'
                   ? failure.message
                   : failure?.code === 'HN_UNAVAILABLE'
                     ? MESSAGES.hn

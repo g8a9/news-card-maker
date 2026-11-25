@@ -62,11 +62,13 @@ ways forward that use what _your own browser_ can already see:
 
 ### Reddit posts
 
-Paste a post's link (comment links, `redd.it` short links and share links work too) and the card shows
-its title, subreddit and author. Reddit shows apps a bot check instead of the post page, so these come
-from Reddit's public embed endpoint, which gives no text and no date. Add them in the panel if you need
-them. The bookmarklet and Paste page source aren't tuned for Reddit pages yet: if you use them, check
-the picture and the date before citing.
+Paste a post's link (a comment link works too) and the card shows its title, subreddit and author.
+Reddit shows apps a bot check instead of the post page, so these come from Reddit's public embed
+endpoint, which gives no text and no date. Add them in the panel if you need them. A share link
+(`/s/…`) is opened once to find its post (not yet tried with a real one). `redd.it` short links can't
+be looked up: open them in your browser and paste the full address. The bookmarklet and Paste page
+source aren't tuned for Reddit pages yet, and the card says so: check the headline, picture and date
+before citing.
 
 ## Privacy and third parties
 

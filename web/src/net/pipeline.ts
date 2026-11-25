@@ -19,11 +19,14 @@ import type {
 import { hostOf, normalizeInput } from '../core/url.ts';
 import { fetchHnItem, HnError, hnToExtraction, matchHn } from './adapters/hn.ts';
 import {
+  isReddit,
   matchReddit,
   oembedToExtraction,
   parseOembed,
+  REDDIT_PAGE_NOTE,
   REDDIT_PARTIAL_NOTE,
   REDDIT_SHARE_MESSAGE,
+  REDDIT_SHORT_MESSAGE,
   type RedditMatch,
   type RedditPost,
   redditCanonical,
@@ -65,7 +68,8 @@ export type PipelineErrorCode =
   | 'HN_COMMENT'
   | 'HN_UNAVAILABLE'
   | 'REDDIT_UNAVAILABLE'
-  | 'REDDIT_SHARE_LINK';
+  | 'REDDIT_SHARE_LINK'
+  | 'REDDIT_SHORT_LINK';
 
 export class PipelineError extends Error {
   readonly code: PipelineErrorCode;
@@ -162,6 +166,10 @@ async function resolveReddit(
   options: PipelineOptions,
 ): Promise<ArticleModel> {
   const post = match.kind === 'post' ? match.post : await followShareLink(match.url, options);
+  // Reddit's embed endpoint refuses an address that names neither a community nor a profile.
+  if (!post.subreddit && !post.user) {
+    throw new PipelineError('REDDIT_SHORT_LINK', REDDIT_SHORT_MESSAGE);
+  }
   const text = await readText(redditOembedUrl(redditCanonical(post)), options);
   if (text.upstreamStatus === 429) throw redditBusy();
   const reply =
@@ -211,6 +219,8 @@ export async function resolveFromHtml(
     provenance: [provenance],
     outlet,
     verdict,
+    // Reddit pages have no handling of their own yet, so the card says to check it.
+    partialNote: isReddit(pageUrl) ? REDDIT_PAGE_NOTE : undefined,
   });
   return finish(model, options);
 }

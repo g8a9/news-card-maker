@@ -4,7 +4,7 @@ All notable changes to this project are listed here, newest first.
 
 ## 0.2.0
 
-- Reddit link cards: post, comment, `redd.it` and share links become a card (title, subreddit, author, Reddit logo) from Reddit's embed endpoint through the proxy, and Reddit's bot-check page is recognised as blocked. The post's text and date aren't included yet; docs/decisions/0008.
+- Reddit link cards: post, comment and share links become a card (title, subreddit, author, Reddit logo) from Reddit's embed endpoint through the proxy, and Reddit's bot-check page is recognised as blocked. `redd.it` short links ask for the full address. The post's text and date aren't included yet, and cards read from a Reddit page say to check them; docs/decisions/0008.
 
 ## 0.1.0 — 2026-11-11
 

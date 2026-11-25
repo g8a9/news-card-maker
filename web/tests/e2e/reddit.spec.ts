@@ -8,6 +8,12 @@ const NOTE =
 const UNAVAILABLE =
   "Reddit didn't share this post. It may be removed, private or age-restricted. Open it and use the bookmarklet, or paste the page source.";
 const COMMENT = 'This link points to a comment. The card shows its post.';
+const SHORT =
+  "Reddit short links can't be opened from here. Open it in your browser and paste the full address, or use the bookmarklet on the post.";
+const PAGE_NOTE =
+  "Reddit pages aren't fully supported yet. Check the headline, picture and date before citing.";
+const PAGE =
+  '<!doctype html><html><head><meta property="og:title" content="A post about slides"></head><body></body></html>';
 
 /** Pastes a link with the proxy answering Reddit's embed endpoint with `reply`. */
 async function paste(
@@ -43,4 +49,20 @@ test('a comment link shows its post and says so', async ({ page }) => {
 test('an unavailable Reddit post explains what to do', async ({ page }) => {
   await paste(page, CANONICAL, { status: 404, body: '{}', type: 'application/json' });
   await expect(page.getByText(UNAVAILABLE)).toBeVisible();
+});
+
+test('a short link asks for the full address', async ({ page }) => {
+  const mock = await paste(page, 'https://redd.it/1q2w3e4');
+  await expect(page.getByText(SHORT)).toBeVisible();
+  expect(mock.textRequests).toEqual([]);
+});
+
+test('a card made from Reddit page source says to check it', async ({ page }) => {
+  await paste(page, CANONICAL);
+  await page.locator('.banner').getByRole('button', { name: 'Paste page source' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Paste page source' });
+  await dialog.getByLabel('Page source', { exact: true }).fill(PAGE);
+  await dialog.getByRole('button', { name: 'Create card' }).click();
+  await expect(page.locator('.stage-scaler .nc-headline')).toHaveText('A post about slides');
+  await expect(page.locator('.banner-text')).toHaveText(PAGE_NOTE);
 });

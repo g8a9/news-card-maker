@@ -1,7 +1,7 @@
 # Reddit posts: design
 
 - **Status:** approved by the owner, 2026-11-25
-- **Scope of v0.2:** link cards only (the owner's decision, 2026-11-25). The page route (§5) comes later; see ADR 0008.
+- **Scope of v0.2:** link cards only (the owner's decision, 2026-11-25). The page route (§5) comes later. ADR 0008 lists this and where the build departed from the design, including `redd.it` links (§1).
 - **Release:** v0.2
 - **Size:** a small project, about one of the smaller Phase 1 milestones
 - **Related:** PLAN.md §5.8 (adapters), §11 (bookmarklet), §12 (hard rules); ADR 0007 (Reddit moved out of E10, issue #14)

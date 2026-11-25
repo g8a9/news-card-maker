@@ -10,6 +10,11 @@ export const REDDIT_PARTIAL_NOTE =
 export const REDDIT_SHARE_MESSAGE =
   "Reddit share links can't be opened from here. Open it in your browser and paste the full address, or use the bookmarklet on the post.";
 export const REDDIT_COMMENT_NOTICE = 'This link points to a comment. The card shows its post.';
+export const REDDIT_SHORT_MESSAGE =
+  "Reddit short links can't be opened from here. Open it in your browser and paste the full address, or use the bookmarklet on the post.";
+/** On a card read from the page itself (bookmarklet, pasted source): nothing here is Reddit-specific. */
+export const REDDIT_PAGE_NOTE =
+  "Reddit pages aren't fully supported yet. Check the headline, picture and date before citing.";
 
 export interface RedditPost {
   id: string;
@@ -44,6 +49,16 @@ function postFrom(
     if (third) post.commentId = third;
   }
   return { kind: 'post', post };
+}
+
+/** Whether `url` is on Reddit at all, post or not. */
+export function isReddit(url: string): boolean {
+  try {
+    const { hostname } = new URL(url);
+    return hostname === 'redd.it' || HOST.test(hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** A Reddit post (or a share link to one) when `url` is one, else null. */
@@ -112,12 +127,24 @@ const POST_LINK = /href="(https:\/\/www\.reddit\.com\/(?:[^"]*\/)?comments\/[^"]
 
 const candidate = <T>(value: T): Candidate<T>[] => [{ value, source: 'adapter', score: 1 }];
 
+/** The slug in the reply's link to this post. Nothing else of that address is used. */
+function replySlug(html: string, id: string): string | undefined {
+  const linked = matchReddit(POST_LINK.exec(html)?.[1] ?? '');
+  return linked?.kind === 'post' && linked.post.id === id ? linked.post.slug : undefined;
+}
+
 /** Maps the reply to the same Extraction shape the generic extractor produces. */
 export function oembedToExtraction(reply: RedditOembed, post: RedditPost): Extraction {
   const html = reply.html ?? '';
-  const canonical = POST_LINK.exec(html)?.[1] ?? redditCanonical(post);
   // Reddit's own spelling of the subreddit, else the one in the pasted address.
   const subreddit = SUBREDDIT_LINK.exec(html)?.[1] ?? post.subreddit;
+  // The address is built here, never copied: it is what the card cites.
+  const canonical = redditCanonical({
+    id: post.id,
+    user: post.user,
+    subreddit,
+    slug: post.slug ?? replySlug(html, post.id),
+  });
   const kicker = post.user ? `u/${post.user}` : subreddit && `r/${subreddit}`;
   const author = reply.author_name?.trim();
   return {
