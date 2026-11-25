@@ -14,6 +14,8 @@ export interface BuildOptions {
   outlet?: Outlet | null;
   verdict?: Verdict;
   extras?: ArticleModel['extras'];
+  /** The source knows this card is incomplete, and says why. */
+  partialNote?: string;
 }
 
 const fieldOf = <T>(options: Candidate<T>[]): Field<T> => ({
@@ -76,6 +78,7 @@ export function buildModel(e: Extraction, o: BuildOptions): ArticleModel {
   if (verdict?.blocked) status = 'blocked';
   else if (verdict && (!verdict.hasStructuredTitle || verdict.quality < 0.6)) status = 'partial';
   else if (!e.title.length) status = 'partial';
+  if (o.partialNote && status === 'ok') status = 'partial';
 
   return {
     inputUrl: o.inputUrl,
@@ -85,6 +88,7 @@ export function buildModel(e: Extraction, o: BuildOptions): ArticleModel {
     status,
     blockReason: verdict?.blocked || verdict?.kind === 'no-metadata' ? verdict.reason : undefined,
     blockKind: verdict?.blocked || verdict?.kind === 'no-metadata' ? verdict.kind : undefined,
+    partialNote: status === 'partial' ? o.partialNote : undefined,
     fields: {
       title: fieldOf(e.title),
       description: fieldOf(e.description),

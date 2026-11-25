@@ -133,6 +133,8 @@ export interface ArticleModel {
   blockReason?: string;
   /** Why a page counts as blocked: challenge, paywall-wall, geo, consent-wall, not-html or no-metadata. */
   blockKind?: string;
+  /** Said on a partial card instead of the general "only some details were found". */
+  partialNote?: string;
   fields: {
     title: Field<string>;
     description: Field<string>;
@@ -150,7 +152,11 @@ export interface ArticleModel {
   brand: { outletId?: string; color?: string; paper?: string; palette: string[] };
   lang?: string;
   dir: 'ltr' | 'rtl';
-  extras?: { hn?: { points: number; comments: number; by: string; linkUrl?: string } };
+  extras?: {
+    hn?: { points: number; comments: number; by: string; linkUrl?: string };
+    /** `fromComment`: the pasted link pointed at a comment, and the card shows its post. */
+    reddit?: { fromComment: boolean };
+  };
 }
 
 /** The value a card should show for a field: the user's edit, else the chosen candidate. */

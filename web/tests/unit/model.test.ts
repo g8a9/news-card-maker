@@ -165,3 +165,35 @@ describe('buildModel', () => {
     ).toBe('rtl');
   });
 });
+
+describe('buildModel with a partial note', () => {
+  const titled: Extraction = {
+    ...base([]),
+    title: [{ value: 'A title', source: 'adapter', score: 1 }],
+  };
+  const options = {
+    inputUrl: 'https://www.example.com/a/b',
+    finalUrl: 'https://www.example.com/a/b',
+    provenance: ['adapter' as const],
+    partialNote: 'note',
+  };
+
+  it('makes a complete card partial and carries the note', () => {
+    const model = buildModel(titled, options);
+    expect(model.status).toBe('partial');
+    expect(model.partialNote).toBe('note');
+  });
+
+  it('leaves a blocked card blocked, without the note', () => {
+    const verdict = {
+      blocked: true,
+      kind: 'challenge' as const,
+      reason: 'x',
+      quality: 0,
+      hasStructuredTitle: false,
+    };
+    const model = buildModel(titled, { ...options, verdict });
+    expect(model.status).toBe('blocked');
+    expect(model.partialNote).toBeUndefined();
+  });
+});

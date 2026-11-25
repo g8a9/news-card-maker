@@ -1,5 +1,5 @@
-// resolve(url): the orchestration of PLAN.md §3.2 for Phase 1 (direct path, the Hacker News adapter,
-// and the user-driven paths). Progressive: the card gets its text first ("content"), then images and
+// resolve(url): the orchestration of PLAN.md §3.2 for Phase 1 (direct path, the Hacker News and
+// Reddit adapters, and the user-driven paths). Progressive: the card gets its text first ("content"), then images and
 // logos are loaded and validated, each step emitting an update ("image", "logo"), then "done".
 // Feed and Wayback fallbacks arrive in Phase 2; blocked pages end in the blocked state for now.
 import { assessPage, type Verdict } from '../core/blocked.ts';
@@ -18,6 +18,17 @@ import type {
 } from '../core/types.ts';
 import { hostOf, normalizeInput } from '../core/url.ts';
 import { fetchHnItem, HnError, hnToExtraction, matchHn } from './adapters/hn.ts';
+import {
+  matchReddit,
+  oembedToExtraction,
+  parseOembed,
+  REDDIT_PARTIAL_NOTE,
+  REDDIT_SHARE_MESSAGE,
+  type RedditMatch,
+  type RedditPost,
+  redditCanonical,
+  redditOembedUrl,
+} from './adapters/reddit.ts';
 import { type ImageLoadOptions, loadImage, loadLogo } from './images.ts';
 import { fetchText, ProxyRequestError, type TextResult, withRetry } from './proxy.ts';
 
@@ -52,7 +63,9 @@ export type PipelineErrorCode =
   | 'RATE_LIMITED'
   | 'FETCH_FAILED'
   | 'HN_COMMENT'
-  | 'HN_UNAVAILABLE';
+  | 'HN_UNAVAILABLE'
+  | 'REDDIT_UNAVAILABLE'
+  | 'REDDIT_SHARE_LINK';
 
 export class PipelineError extends Error {
   readonly code: PipelineErrorCode;
@@ -99,10 +112,16 @@ export async function resolveArticle(
 
   const hnId = matchHn(url);
   if (hnId) return resolveHackerNews(hnId, url, outlet, options);
+  const reddit = matchReddit(url);
+  if (reddit) return resolveReddit(reddit, url, outlet, options);
 
-  let text: TextResult;
+  return fromFetched(await readText(url, options), url, outlet, options);
+}
+
+/** One page through the proxy, retried once after a transient failure. */
+async function readText(url: string, options: PipelineOptions): Promise<TextResult> {
   try {
-    text = await withRetry(
+    return await withRetry(
       () =>
         fetchText(options.proxyUrl, url, {
           fetchImpl: options.fetchImpl,
@@ -115,7 +134,54 @@ export async function resolveArticle(
   } catch (e) {
     throw fromProxyError(e);
   }
-  return fromFetched(text, url, outlet, options);
+}
+
+const redditBusy = () => new PipelineError('RATE_LIMITED', 'Reddit is rate limiting requests');
+
+/** A share link redirects to its post: read it once to learn where it goes. */
+async function followShareLink(url: string, options: PipelineOptions): Promise<RedditPost> {
+  const unresolved = (cause?: unknown) =>
+    new PipelineError('REDDIT_SHARE_LINK', REDDIT_SHARE_MESSAGE, { cause });
+  let text: TextResult;
+  try {
+    text = await readText(url, options);
+  } catch (e) {
+    if (e instanceof PipelineError && e.code === 'FETCH_FAILED') throw unresolved(e);
+    throw e;
+  }
+  const match = matchReddit(text.finalUrl);
+  if (match?.kind === 'post') return match.post;
+  throw text.upstreamStatus === 429 ? redditBusy() : unresolved();
+}
+
+/** A pasted post link: Reddit's embed endpoint gives the title, author and subreddit. */
+async function resolveReddit(
+  match: RedditMatch,
+  inputUrl: string,
+  outlet: Outlet | null,
+  options: PipelineOptions,
+): Promise<ArticleModel> {
+  const post = match.kind === 'post' ? match.post : await followShareLink(match.url, options);
+  const text = await readText(redditOembedUrl(redditCanonical(post)), options);
+  if (text.upstreamStatus === 429) throw redditBusy();
+  const reply =
+    text.upstreamStatus === 200 ? parseOembed(new TextDecoder().decode(text.bytes)) : null;
+  if (!reply) {
+    throw new PipelineError(
+      'REDDIT_UNAVAILABLE',
+      `Reddit's embed endpoint answered ${text.upstreamStatus} without the post`,
+    );
+  }
+  const extraction = oembedToExtraction(reply, post);
+  const model = buildModel(extraction, {
+    inputUrl,
+    finalUrl: extraction.pageUrl,
+    provenance: ['adapter'],
+    outlet,
+    partialNote: REDDIT_PARTIAL_NOTE,
+    extras: post.commentId ? { reddit: { fromComment: true } } : undefined,
+  });
+  return finish(model, options);
 }
 
 /** Build a card from page source the user supplied (bookmarklet or paste). */

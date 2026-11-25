@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Outlet } from '../../src/core/registry.ts';
 import type { ArticleModel } from '../../src/core/types.ts';
 import {
+  REDDIT_PARTIAL_NOTE,
+  REDDIT_SHARE_MESSAGE,
+  redditOembedUrl,
+} from '../../src/net/adapters/reddit.ts';
+import {
   loadLinkedImage,
   PipelineError,
   type PipelineEvent,
@@ -9,6 +14,7 @@ import {
   resolveArticle,
   resolveFromHtml,
 } from '../../src/net/pipeline.ts';
+import { CANONICAL, OEMBED_REPLY, TITLE } from '../fixtures/reddit.ts';
 import { NOW, readFixture } from './helpers.ts';
 
 const PROXY = 'http://proxy.test';
@@ -352,6 +358,95 @@ describe('Hacker News adapter through the pipeline', () => {
 const fixtureReplyFor = (file: string, finalUrl: string): TextReply => ({
   ...fixtureReply(file),
   finalUrl,
+});
+
+describe('Reddit adapter through the pipeline', () => {
+  const OEMBED = redditOembedUrl(CANONICAL);
+  const SHARE = 'https://www.reddit.com/r/CardMakers/s/AbC123xyz';
+  const reply = (change: Partial<TextReply> = {}): TextReply => ({
+    bytes: JSON.stringify(OEMBED_REPLY),
+    type: 'application/json',
+    ...change,
+  });
+  /** The pages the proxy was asked to read, in order. */
+  const asked = (calls: string[]) =>
+    calls
+      .filter((c) => c.includes('/api/text'))
+      .map((c) => decodeURIComponent(c.split('?url=')[1] as string));
+  const embedOnly = () => rig({ text: (t) => (t === OEMBED ? reply() : undefined) });
+
+  it('builds a card from the embed endpoint without fetching the post page', async () => {
+    const r = embedOnly();
+    const model = await resolveArticle(`${CANONICAL}?utm_source=share`, options(r));
+    expect(model.provenance).toEqual(['adapter']);
+    expect(model.status).toBe('partial');
+    expect(model.partialNote).toBe(REDDIT_PARTIAL_NOTE);
+    expect(model.fields.title.value).toBe(TITLE);
+    expect(model.fields.kicker.value).toBe('r/CardMakers');
+    expect(model.fields.authors.value).toEqual(['u/slide_smith']);
+    expect(model.fields.siteName.value).toBe('Reddit');
+    expect(model.brand.color).toBe('#FF4500');
+    expect(model.citeUrl).toBe(CANONICAL);
+    expect(model.extras?.reddit).toBeUndefined();
+    expect(asked(r.calls)).toEqual([OEMBED]);
+  });
+
+  it('shows the post for a comment link and records that', async () => {
+    const r = embedOnly();
+    const model = await resolveArticle(`${CANONICAL}k9x8y7z/`, options(r));
+    expect(model.extras?.reddit).toEqual({ fromComment: true });
+    expect(asked(r.calls)).toEqual([OEMBED]);
+  });
+
+  it.each([
+    ['a missing post', { status: 404, bytes: '{}' }],
+    ['a bot-check page', { bytes: '<!doctype html><title>Reddit</title>', type: 'text/html' }],
+  ])('explains %s', async (_name, change) => {
+    const r = rig({ text: () => reply(change) });
+    await expect(resolveArticle(CANONICAL, options(r))).rejects.toMatchObject({
+      code: 'REDDIT_UNAVAILABLE',
+    });
+  });
+
+  it('reports a rate limit from Reddit as one', async () => {
+    const r = rig({ text: () => reply({ status: 429, bytes: '' }) });
+    await expect(resolveArticle(CANONICAL, options(r))).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+  });
+
+  it('follows a share link once to find the post', async () => {
+    const r = rig({
+      text: (t) => {
+        if (t === SHARE) return { bytes: '<html></html>', finalUrl: CANONICAL };
+        return t === OEMBED ? reply() : undefined;
+      },
+    });
+    const model = await resolveArticle(SHARE, options(r));
+    expect(model.citeUrl).toBe(CANONICAL);
+    expect(asked(r.calls)).toEqual([SHARE, OEMBED]);
+  });
+
+  it.each([
+    ['stays where it is', () => ({ bytes: '<html></html>' })],
+    ['cannot be reached', () => undefined],
+  ])('asks for the full address when a share link %s', async (_name, text) => {
+    const r = rig({ text });
+    await expect(resolveArticle(SHARE, options(r))).rejects.toMatchObject({
+      code: 'REDDIT_SHARE_LINK',
+      message: REDDIT_SHARE_MESSAGE,
+    });
+  });
+
+  it.each([
+    ['Reddit', { bytes: '', status: 429 }],
+    ['the proxy', { error: 'RATE_LIMITED', status: 429 }],
+  ])('keeps a rate limit from %s on a share link', async (_name, answer) => {
+    const r = rig({ text: () => answer });
+    await expect(resolveArticle(SHARE, options(r))).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+  });
 });
 
 describe('resolveFromHtml (bookmarklet and pasted source)', () => {
