@@ -6,7 +6,7 @@ import type { Candidate, Extraction } from '../../core/types.ts';
 export const REDDIT_BRAND = '#FF4500';
 export const REDDIT_LOGO = 'https://www.redditstatic.com/shreddit/assets/favicon/192x192.png';
 export const REDDIT_PARTIAL_NOTE =
-  "Reddit only shares the title from a link. For the post's text and date, open the post and use the bookmarklet.";
+  'Reddit only shares the title from a link. Add a subtitle or date in the panel if you need them.';
 export const REDDIT_SHARE_MESSAGE =
   "Reddit share links can't be opened from here. Open it in your browser and paste the full address, or use the bookmarklet on the post.";
 export const REDDIT_COMMENT_NOTICE = 'This link points to a comment. The card shows its post.';
