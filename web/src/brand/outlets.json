@@ -195,5 +195,22 @@
     "feeds": ["https://www.corriere.it/rss/homepage.xml"],
     "fetch": "ok",
     "verified": "2026-11-07"
+  },
+  {
+    "id": "reddit",
+    "name": "Reddit",
+    "domains": ["reddit.com", "redd.it"],
+    "colors": { "brand": "#FF4500", "paper": null },
+    "logo": {
+      "icon": {
+        "url": "https://www.redditstatic.com/shreddit/assets/favicon/192x192.png",
+        "onDark": "original",
+        "onLight": "original"
+      }
+    },
+    "fonts": { "headline": "sans" },
+    "feeds": [],
+    "fetch": "ok",
+    "verified": "2026-11-25"
   }
 ]

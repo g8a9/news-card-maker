@@ -1,6 +1,7 @@
 // The MVP outlet registry (PLAN.md §6.1, M6). `npm run registry:check` verifies the live URLs.
 import { describe, expect, it } from 'vitest';
 import { findOutlet } from '../../src/core/registry.ts';
+import { REDDIT_BRAND, REDDIT_LOGO } from '../../src/net/adapters/reddit.ts';
 import { defaultStyle } from '../../src/render/style.ts';
 import { OUTLETS, styleForNewCard } from '../../src/state/defaults.ts';
 
@@ -61,9 +62,20 @@ describe('outlets.json', () => {
       ['www.theverge.com', 'verge'],
       ['www.ilpost.it', 'il-post'],
       ['www.corriere.it', 'corriere'],
+      ['www.reddit.com', 'reddit'],
+      ['old.reddit.com', 'reddit'],
+      ['redd.it', 'reddit'],
     ] as const) {
       expect(findOutlet(OUTLETS, host)?.id, host).toBe(id);
     }
+  });
+
+  it("gives Reddit the adapter's logo and colour, and no style defaults", () => {
+    const reddit = OUTLETS.find((o) => o.id === 'reddit');
+    expect(reddit).toBeDefined();
+    expect(reddit?.colors?.brand).toBe(REDDIT_BRAND);
+    expect(reddit?.logo?.icon?.url).toBe(REDDIT_LOGO);
+    expect(reddit?.defaults).toBeUndefined();
   });
 
   it('only sets style defaults the app knows', () => {

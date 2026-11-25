@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { matchReddit, redditCanonical, redditOembedUrl } from '../../src/net/adapters/reddit.ts';
-import { AUTHOR, CANONICAL, POST_ID, SLUG, SUB } from '../fixtures/reddit.ts';
+import {
+  matchReddit,
+  oembedToExtraction,
+  parseOembed,
+  REDDIT_LOGO,
+  redditCanonical,
+  redditOembedUrl,
+} from '../../src/net/adapters/reddit.ts';
+import { AUTHOR, CANONICAL, OEMBED_REPLY, POST_ID, SLUG, SUB, TITLE } from '../fixtures/reddit.ts';
 
 describe('matchReddit', () => {
   const post = { id: POST_ID, subreddit: SUB, slug: SLUG };
@@ -63,5 +70,45 @@ describe('redditCanonical', () => {
     expect(redditOembedUrl(CANONICAL)).toBe(
       `https://www.reddit.com/oembed?url=${encodeURIComponent(CANONICAL)}`,
     );
+  });
+});
+
+describe('parseOembed', () => {
+  it('accepts a reply with a title', () => {
+    expect(parseOembed(JSON.stringify(OEMBED_REPLY))?.title).toBe(TITLE);
+  });
+  it.each(['<!doctype html><title>Reddit</title>', '{}', '{"title":"  "}', 'not json'])(
+    'rejects %s',
+    (text) => {
+      expect(parseOembed(text)).toBeNull();
+    },
+  );
+});
+
+describe('oembedToExtraction', () => {
+  const e = oembedToExtraction(OEMBED_REPLY, { id: POST_ID, subreddit: 'cardmakers' });
+  it('maps the reply onto the usual fields', () => {
+    expect(e.title[0]).toMatchObject({ value: TITLE, source: 'adapter', score: 1 });
+    expect(e.kicker[0]?.value).toBe('r/CardMakers'); // Reddit's spelling, not the typed one
+    expect(e.authors[0]?.value).toEqual(['u/slide_smith']);
+    expect(e.siteName[0]?.value).toBe('Reddit');
+    expect(e.logos[0]?.value).toMatchObject({ url: REDDIT_LOGO, kind: 'icon' });
+    expect(e.colors[0]?.value).toBe('#FF4500');
+    expect(e.canonical[0]?.value).toBe(CANONICAL); // from the reply's first link
+    expect(e.pageUrl).toBe(CANONICAL);
+    expect([e.description, e.published, e.images]).toEqual([[], [], []]);
+  });
+  it('drops a deleted author', () => {
+    expect(
+      oembedToExtraction({ ...OEMBED_REPLY, author_name: '[deleted]' }, { id: POST_ID }).authors,
+    ).toEqual([]);
+  });
+  it('uses u/name as the kicker for posts on a profile', () => {
+    expect(
+      oembedToExtraction({ title: TITLE }, { id: POST_ID, user: AUTHOR }).kicker[0]?.value,
+    ).toBe('u/slide_smith');
+  });
+  it('leaves the kicker empty when no subreddit is known', () => {
+    expect(oembedToExtraction({ title: TITLE }, { id: POST_ID }).kicker).toEqual([]);
   });
 });

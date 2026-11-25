@@ -1,6 +1,15 @@
 // Reddit adapter. Reddit post pages answer apps with a bot check, so a pasted link is read from
 // Reddit's public embed endpoint (oEmbed) instead, through the proxy: see
 // docs/superpowers/specs/2026-11-25-reddit-posts-design.md.
+import type { Candidate, Extraction } from '../../core/types.ts';
+
+export const REDDIT_BRAND = '#FF4500';
+export const REDDIT_LOGO = 'https://www.redditstatic.com/shreddit/assets/favicon/192x192.png';
+export const REDDIT_PARTIAL_NOTE =
+  "Reddit only shares the title from a link. For the post's text and date, open the post and use the bookmarklet.";
+export const REDDIT_SHARE_MESSAGE =
+  "Reddit share links can't be opened from here. Open it in your browser and paste the full address, or use the bookmarklet on the post.";
+export const REDDIT_COMMENT_NOTICE = 'This link points to a comment. The card shows its post.';
 
 export interface RedditPost {
   id: string;
@@ -72,3 +81,61 @@ export function redditCanonical(post: RedditPost): string {
 
 export const redditOembedUrl = (canonical: string): string =>
   `https://www.reddit.com/oembed?url=${encodeURIComponent(canonical)}`;
+
+/** The part of Reddit's embed reply the card uses. */
+export interface RedditOembed {
+  title: string;
+  author_name?: string;
+  html?: string;
+}
+
+/** The reply, or null when it isn't JSON with a title (an HTML bot check, for example). */
+export function parseOembed(text: string): RedditOembed | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const { title, author_name, html } = (data ?? {}) as Record<string, unknown>;
+  if (typeof title !== 'string' || !title.trim()) return null;
+  return {
+    title,
+    author_name: typeof author_name === 'string' ? author_name : undefined,
+    html: typeof html === 'string' ? html : undefined,
+  };
+}
+
+// The reply's `html` is only read with these patterns; it is never turned into elements.
+const SUBREDDIT_LINK = /href="https:\/\/www\.reddit\.com\/r\/([A-Za-z0-9_]+)\/"/;
+const POST_LINK = /href="(https:\/\/www\.reddit\.com\/(?:[^"]*\/)?comments\/[^"]*)"/;
+
+const candidate = <T>(value: T): Candidate<T>[] => [{ value, source: 'adapter', score: 1 }];
+
+/** Maps the reply to the same Extraction shape the generic extractor produces. */
+export function oembedToExtraction(reply: RedditOembed, post: RedditPost): Extraction {
+  const html = reply.html ?? '';
+  const canonical = POST_LINK.exec(html)?.[1] ?? redditCanonical(post);
+  // Reddit's own spelling of the subreddit, else the one in the pasted address.
+  const subreddit = SUBREDDIT_LINK.exec(html)?.[1] ?? post.subreddit;
+  const kicker = post.user ? `u/${post.user}` : subreddit && `r/${subreddit}`;
+  const author = reply.author_name?.trim();
+  return {
+    pageUrl: canonical,
+    dir: 'ltr',
+    title: candidate(reply.title.trim()),
+    description: [],
+    kicker: kicker ? candidate(kicker) : [],
+    siteName: candidate('Reddit'),
+    authors: author && author !== '[deleted]' ? candidate([`u/${author}`]) : [],
+    published: [],
+    modified: [],
+    images: [],
+    logos: candidate({ url: REDDIT_LOGO, kind: 'icon' as const }),
+    colors: candidate(REDDIT_BRAND),
+    canonical: candidate(canonical),
+    links: { feeds: [] },
+    flags: {},
+    warnings: [],
+  };
+}
