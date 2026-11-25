@@ -197,7 +197,8 @@ browser ──► web/ (static site: Vite + TypeScript, no framework)
 Tests live next to their workspace: `web/tests/{unit,e2e,fixtures}` and `proxy/test`. Fixtures are
 hand-made, synthetic pages; real pages, pictures and logos are never committed.
 
-[PLAN.md](PLAN.md) is the full design and roadmap, [AGENTS.md](AGENTS.md) is the working summary for
+[PLAN.md](PLAN.md) is the full design, planned work is tracked as
+[GitHub issues](https://github.com/g8a9/news-card-maker/milestones) (milestones `v1.0` and `v1.1`), [AGENTS.md](AGENTS.md) is the working summary for
 people and coding agents, [docs/decisions](docs/decisions) records where the build departed from the
 plan, and [docs/qa.md](docs/qa.md) lists what still needs a human with a real browser.
 
