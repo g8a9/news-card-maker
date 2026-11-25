@@ -15,6 +15,7 @@ import { decodeBytes } from '../web/src/core/charset.ts';
 import type { Outlet } from '../web/src/core/registry.ts';
 import type { ArticleModel } from '../web/src/core/types.ts';
 import { effective } from '../web/src/core/types.ts';
+import { matchReddit } from '../web/src/net/adapters/reddit.ts';
 import { PipelineError, resolveArticle } from '../web/src/net/pipeline.ts';
 import { fetchBlob, fetchText } from '../web/src/net/proxy.ts';
 
@@ -175,6 +176,8 @@ function describe(model: ArticleModel) {
 }
 
 async function run(entry: CorpusEntry): Promise<Row> {
+  // A Reddit link card comes from the embed endpoint, which gives no picture and no date.
+  const embedOnly = matchReddit(entry.url ?? '') !== null;
   const row: Row = {
     name: entry.name,
     url: '',
@@ -187,7 +190,7 @@ async function run(entry: CorpusEntry): Promise<Row> {
     logo: '',
     notes: [],
     ok: false,
-    needsImage: !entry.hackerNewsFront && !/ycombinator/.test(entry.url ?? ''),
+    needsImage: !entry.hackerNewsFront && !embedOnly && !/ycombinator/.test(entry.url ?? ''),
   };
   try {
     const picked = await pickUrl(entry);
@@ -209,7 +212,8 @@ async function run(entry: CorpusEntry): Promise<Row> {
     if (model.status === 'blocked') row.notes.push('blocked: bookmarklet, paste or manual needed');
     if (model.status === 'partial') row.notes.push('partial');
     const imageOk = !row.needsImage || (!!imageRef && !row.image.startsWith('FAILED'));
-    row.ok = model.status !== 'blocked' && !!d.title && !!d.site && !!d.date && imageOk;
+    const dateOk = embedOnly || !!d.date;
+    row.ok = model.status !== 'blocked' && !!d.title && !!d.site && dateOk && imageOk;
   } catch (e) {
     row.status = e instanceof PipelineError ? `${e.code}` : 'error';
     row.notes.push((e as Error).message);
@@ -245,7 +249,7 @@ async function main() {
   const lines = [
     `# Smoke report (${new Date().toISOString()})`,
     '',
-    `Proxy: ${proxyUrl}. ${good} of ${rows.length} outlets got title, site, date and an image that loads (Hacker News needs no image).`,
+    `Proxy: ${proxyUrl}. ${good} of ${rows.length} outlets got title, site, date and an image that loads (Hacker News needs no image; a Reddit link has neither image nor date).`,
     `Read the table, not just the counts: a field can be present and wrong.`,
     '',
     '| Outlet | Result | Status | Title | Site | Date | Image | Logo candidate | Notes |',

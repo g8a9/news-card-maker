@@ -1,3 +1,5 @@
 # Extra URLs for `npm run smoke`, one per line. Stable pages only; the newest item of every outlet's feed
 # is added automatically (scripts/smoke-corpus.json and the registry), so it never goes stale.
 https://news.ycombinator.com/item?id=8863
+# A Reddit post: its card comes from the embed endpoint, so this notices if that stops working.
+https://www.reddit.com/r/ItalyInformatica/comments/1y50cxm/occupysaas_they_laid_us_off_were_rebuilding_their/
