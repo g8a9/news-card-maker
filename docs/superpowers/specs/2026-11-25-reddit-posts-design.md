@@ -15,15 +15,15 @@ Today the example link, https://www.reddit.com/r/ItalyInformatica/comments/1y50c
 
 It looks like every other card: same templates, themes, sizes and export.
 
-| Slot | Content |
-|---|---|
-| Headline | The post title |
-| Subtitle | The post's text, trimmed: Reddit's own preview of the post (the text a link preview shows), cut like any other subtitle. For a post that only shares a link, the linked site's name instead, as on Hacker News cards. |
-| Outlet | "Reddit", Reddit's logo, Reddit orange `#FF4500` as the brand colour |
-| Kicker (the section slot) | `r/<subreddit>` |
-| Byline | `u/<author>` |
-| Date | When available |
-| Address on the card | The canonical post address, without tracking parameters |
+| Slot                      | Content                                                                                                                                                                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Headline                  | The post title                                                                                                                                                                                                        |
+| Subtitle                  | The post's text, trimmed: Reddit's own preview of the post (the text a link preview shows), cut like any other subtitle. For a post that only shares a link, the linked site's name instead, as on Hacker News cards. |
+| Outlet                    | "Reddit", Reddit's logo, Reddit orange `#FF4500` as the brand colour                                                                                                                                                  |
+| Kicker (the section slot) | `r/<subreddit>`                                                                                                                                                                                                       |
+| Byline                    | `u/<author>`                                                                                                                                                                                                          |
+| Date                      | When available                                                                                                                                                                                                        |
+| Address on the card       | The canonical post address, without tracking parameters                                                                                                                                                               |
 
 Not shown: upvote and comment counts, flair, and any automatic picture. Reddit's preview image for a text post is just the title printed on an image. The owner can still drop a picture in by hand.
 
@@ -73,16 +73,16 @@ Where each part comes from is the key limitation:
 
 All probes used the app's honest User-Agent. "Via proxy" means the deployed proxy at https://api.gattanasio.cc with the site's origin.
 
-| Source | Result (home connection and via proxy alike) | Usable? |
-|---|---|---|
-| The post page on www.reddit.com | HTTP 200, but it is an 8 KB JavaScript bot-check page: `<title>Reddit</title>` and a hidden form with `name="js_challenge"` and `name="jsc_token"` inputs | No. It must be recognised as blocked. |
-| `/comments/<id>.json`, `/api/info.json?id=t3_<id>` | 403 | No |
-| old.reddit.com | Redirects to a login page | No |
-| The post's `.rss` feed | 404 "Not Found" Atom feed, then 429 after a few requests | No |
-| `https://www.reddit.com/oembed?url=<post URL>` | 200 JSON. No CORS headers, so it can only be called through the proxy. | **Yes**, through `/api/text`, which already accepts `application/json` |
-| `https://www.redditstatic.com/shreddit/assets/favicon/192x192.png` (also 64×64) | 200 `image/png` through `/api/image` | Yes, as the logo |
-| Reddit's Data API (OAuth keys) | Needs Reddit's manual approval since November 2025. Third-party sites report that new requests closed on 31 October 2026 (unconfirmed). | Not for this release |
-| The post page in a real browser | Not checked: the built-in browser refuses reddit.com | Unknown. See open item 1. |
+| Source                                                                          | Result (home connection and via proxy alike)                                                                                                              | Usable?                                                                |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| The post page on www.reddit.com                                                 | HTTP 200, but it is an 8 KB JavaScript bot-check page: `<title>Reddit</title>` and a hidden form with `name="js_challenge"` and `name="jsc_token"` inputs | No. It must be recognised as blocked.                                  |
+| `/comments/<id>.json`, `/api/info.json?id=t3_<id>`                              | 403                                                                                                                                                       | No                                                                     |
+| old.reddit.com                                                                  | Redirects to a login page                                                                                                                                 | No                                                                     |
+| The post's `.rss` feed                                                          | 404 "Not Found" Atom feed, then 429 after a few requests                                                                                                  | No                                                                     |
+| `https://www.reddit.com/oembed?url=<post URL>`                                  | 200 JSON. No CORS headers, so it can only be called through the proxy.                                                                                    | **Yes**, through `/api/text`, which already accepts `application/json` |
+| `https://www.redditstatic.com/shreddit/assets/favicon/192x192.png` (also 64×64) | 200 `image/png` through `/api/image`                                                                                                                      | Yes, as the logo                                                       |
+| Reddit's Data API (OAuth keys)                                                  | Needs Reddit's manual approval since November 2025. Third-party sites report that new requests closed on 31 October 2026 (unconfirmed).                   | Not for this release                                                   |
+| The post page in a real browser                                                 | Not checked: the built-in browser refuses reddit.com                                                                                                      | Unknown. See open item 1.                                              |
 
 The oEmbed reply for the example post, with its keys and shape exactly as returned:
 
@@ -128,6 +128,7 @@ There is no date, score, picture or post text in it. `title` is plain text, whil
    - It is dropped unless the owner already has approved access.
 
 Ruled out without being sketched:
+
 - **Browser disguises or headless browsers:** rule 2.
 - **Reddit's feeds:** they gave 404 and then 429.
 - **old.reddit.com:** it requires a login.
@@ -139,19 +140,20 @@ Ruled out without being sketched:
 
 **Hosts:** `reddit.com` and its subdomains `www`, `old`, `new`, `np`, `m` and `sh`, plus `redd.it`. Image hosts such as `i.redd.it` and `preview.redd.it` are not post links. Look-alike hosts such as `reddit.com.example.test` or `notreddit.com` must not match.
 
-| Input | Treated as |
-|---|---|
-| `/r/<sub>/comments/<id>` with an optional slug and anything after it | That post |
-| `/comments/<id>…` (no subreddit) | That post; the subreddit comes from the oEmbed reply |
-| `/user/<name>/comments/<id>…` or `/u/<name>/comments/<id>…` | That post; the kicker is `u/<name>` |
+| Input                                                                                         | Treated as                                                                                                                                               |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/r/<sub>/comments/<id>` with an optional slug and anything after it                          | That post                                                                                                                                                |
+| `/comments/<id>…` (no subreddit)                                                              | That post; the subreddit comes from the oEmbed reply                                                                                                     |
+| `/user/<name>/comments/<id>…` or `/u/<name>/comments/<id>…`                                   | That post; the kicker is `u/<name>`                                                                                                                      |
 | `/r/<sub>/comments/<id>/<slug>/<commentId>…` or `/r/<sub>/comments/<id>/comment/<commentId>…` | Its post, with a stage notice (the line that also says "Read from the page you were viewing"): "This link points to a comment. The card shows its post." |
-| `https://redd.it/<id>` | `https://www.reddit.com/comments/<id>/` |
-| `/r/<sub>/s/<code>` (share links from Reddit's apps) | See below |
-| Anything else on a Reddit host | Not taken by the adapter. It goes down the normal route and ends as blocked (§4). |
+| `https://redd.it/<id>`                                                                        | `https://www.reddit.com/comments/<id>/`                                                                                                                  |
+| `/r/<sub>/s/<code>` (share links from Reddit's apps)                                          | See below                                                                                                                                                |
+| Anything else on a Reddit host                                                                | Not taken by the adapter. It goes down the normal route and ends as blocked (§4).                                                                        |
 
 **Canonical address:** `https://www.reddit.com/r/<sub>/comments/<id>/<slug>/`, with no query string and no fragment. The slug comes from the input when it has one, otherwise from the oEmbed reply's first link. The address printed on the card is this canonical one. oEmbed is always asked about the post's canonical address, never about a comment.
 
 **Share links:** resolve them once through the proxy. `/api/text` follows redirects and reports `X-Final-Url`.
+
 - If the final address is a post address, continue with it.
 - Otherwise, stop with: "Reddit share links can't be opened from here. Open it in your browser and paste the full address, or use the bookmarklet on the post."
 - This is untested: the builder needs a real share link (open item 2).
@@ -162,19 +164,20 @@ Ruled out without being sketched:
 
 **Mapping onto the usual `Extraction`**, so the card is built like any other:
 
-| Field | Value |
-|---|---|
-| `title` | `title`, trimmed |
-| `authors` | `["u/" + author_name]`, unless the name is empty or `[deleted]` |
-| `kicker` | `r/<sub>`, spelled as in the subreddit link in `html` (Reddit's own capitalisation; people often type `r/italyinformatica`); otherwise from the address; otherwise empty |
-| `siteName`, logo, brand colour | From the registry entry (§3) |
-| `description`, `published`, images | Empty |
-| `canonical` | The canonical address (§1) |
-| Provenance | `adapter` |
+| Field                              | Value                                                                                                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `title`                            | `title`, trimmed                                                                                                                                                         |
+| `authors`                          | `["u/" + author_name]`, unless the name is empty or `[deleted]`                                                                                                          |
+| `kicker`                           | `r/<sub>`, spelled as in the subreddit link in `html` (Reddit's own capitalisation; people often type `r/italyinformatica`); otherwise from the address; otherwise empty |
+| `siteName`, logo, brand colour     | From the registry entry (§3)                                                                                                                                             |
+| `description`, `published`, images | Empty                                                                                                                                                                    |
+| `canonical`                        | The canonical address (§1)                                                                                                                                               |
+| Provenance                         | `adapter`                                                                                                                                                                |
 
 **Status:** the card is **partial**. The banner shows "Reddit only shares the title from a link. For the post's text and date, open the post and use the bookmarklet." in place of the generic partial message, with the usual buttons. How the adapter supplies this text is the builder's call; the editor's banner is in `web/src/ui/editor.ts`.
 
 **Errors:**
+
 - Proxy and network failures map as they do today (`PROXY_UNAVAILABLE`, `RATE_LIMITED`).
 - If oEmbed itself fails (its HTTP status is not 200, or the body isn't JSON with a title), the app shows: "Reddit didn't share this post. It may be removed, private or age-restricted. Open it and use the bookmarklet, or paste the page source." This mirrors the Hacker News error codes, for example a new `REDDIT_UNAVAILABLE`.
 
@@ -215,6 +218,7 @@ Add the synthetic fixture `reddit-challenge.html` and its `.expected.json`.
 ### 5. The page route (bookmarklet, pasted source, dropped file)
 
 `resolveFromHtml` runs the generic extractor with the Reddit outlet as today. A Reddit refinement step then runs when the outlet is Reddit and the address is a post. It is a pure function over the document and the extraction. It sets:
+
 - **Headline:** the post title, without the decorations Reddit adds around it on its own pages (to be read off the real page).
 - **Subtitle:** Reddit's preview text from `og:description`, `twitter:description` or `meta[name=description]`, cut by the usual subtitle rules (`truncate` to 400 characters, then the card's own fitting). Never take anything from the page's body. For a post that only shares a link, use the linked site's name if the page exposes the link's address. The link route never knows it, because oEmbed doesn't say.
 - **Date:** from the page's own data for the post, which is likely one of JSON-LD `datePublished`, the post's `<time datetime>` or a creation-time attribute on the post element. If none is found, no date.

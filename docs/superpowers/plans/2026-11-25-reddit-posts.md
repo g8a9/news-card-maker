@@ -5,6 +5,7 @@
 **Goal:** A pasted Reddit post link makes a card from Reddit's embed endpoint: title, subreddit, author and the Reddit logo. The bookmarklet, pasted source or a dropped file on the post completes the card with Reddit's trimmed preview text and the date.
 
 **Architecture:**
+
 - **Adapter:** `web/src/net/adapters/reddit.ts` matches Reddit addresses, asks `https://www.reddit.com/oembed` through the existing proxy (`/api/text`) and maps the reply onto the usual `Extraction`, like `web/src/net/adapters/hn.ts` does.
 - **Pipeline:** sends Reddit links to the adapter before the generic fetch, and marks those cards partial with a Reddit-specific banner.
 - **Page refinement:** a pure step (`reddit-page.ts`) tidies Reddit pages that arrive through the bookmarklet or pasted source.
@@ -48,33 +49,35 @@
 
 ## File Structure
 
-| File | Responsibility |
-|---|---|
-| `web/src/net/adapters/reddit.ts` (new) | Address matching, canonical address, oEmbed URL, reply parsing and mapping, Reddit constants and copy |
-| `web/src/net/adapters/reddit-page.ts` (new) | Pure refinement of a Reddit post page from the bookmarklet, pasted source or a dropped file |
-| `web/src/net/pipeline.ts` | Routes Reddit links, resolves share links, fetches oEmbed, adds the new error codes, applies the refinement in `resolveFromHtml` |
-| `web/src/core/types.ts` | `ArticleModel.partialNote` and `extras.reddit` |
-| `web/src/core/model.ts` | `BuildOptions.partialNote` makes a card partial and carries the text |
-| `web/src/core/blocked.ts` | The `name="js_challenge"` body marker |
-| `web/src/brand/outlets.json` | The Reddit entry |
-| `web/src/ui/editor.ts`, `web/src/ui/app.ts` | Banner text, error messages, the comment notice |
-| `web/src/bookmarklet/collector.ts` | Only if Task 6 finds the date or title outside what it copies |
-| `web/tests/fixtures/reddit.ts` (new) | Synthetic Reddit constants shared by the unit and e2e tests |
-| `web/tests/fixtures/pages/reddit-challenge.html`, `reddit-like-post.html` (new) | Synthetic pages, each with its `.expected.json` |
-| `web/tests/unit/reddit.test.ts`, `reddit-page.test.ts` (new); `pipeline.test.ts`, `model.test.ts`, `registry-seed.test.ts`, `blocked.test.ts` | Unit tests |
-| `web/tests/e2e/reddit.spec.ts` (new) | End-to-end tests on three engines |
-| `README.md`, `PLAN.md`, `CHANGELOG.md`, `docs/qa.md`, `docs/decisions/0008-reddit-posts.md` (new), `scripts/smoke-urls.txt`, the three `package.json` files | Docs and release (Task 7) |
+| File                                                                                                                                                        | Responsibility                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `web/src/net/adapters/reddit.ts` (new)                                                                                                                      | Address matching, canonical address, oEmbed URL, reply parsing and mapping, Reddit constants and copy                            |
+| `web/src/net/adapters/reddit-page.ts` (new)                                                                                                                 | Pure refinement of a Reddit post page from the bookmarklet, pasted source or a dropped file                                      |
+| `web/src/net/pipeline.ts`                                                                                                                                   | Routes Reddit links, resolves share links, fetches oEmbed, adds the new error codes, applies the refinement in `resolveFromHtml` |
+| `web/src/core/types.ts`                                                                                                                                     | `ArticleModel.partialNote` and `extras.reddit`                                                                                   |
+| `web/src/core/model.ts`                                                                                                                                     | `BuildOptions.partialNote` makes a card partial and carries the text                                                             |
+| `web/src/core/blocked.ts`                                                                                                                                   | The `name="js_challenge"` body marker                                                                                            |
+| `web/src/brand/outlets.json`                                                                                                                                | The Reddit entry                                                                                                                 |
+| `web/src/ui/editor.ts`, `web/src/ui/app.ts`                                                                                                                 | Banner text, error messages, the comment notice                                                                                  |
+| `web/src/bookmarklet/collector.ts`                                                                                                                          | Only if Task 6 finds the date or title outside what it copies                                                                    |
+| `web/tests/fixtures/reddit.ts` (new)                                                                                                                        | Synthetic Reddit constants shared by the unit and e2e tests                                                                      |
+| `web/tests/fixtures/pages/reddit-challenge.html`, `reddit-like-post.html` (new)                                                                             | Synthetic pages, each with its `.expected.json`                                                                                  |
+| `web/tests/unit/reddit.test.ts`, `reddit-page.test.ts` (new); `pipeline.test.ts`, `model.test.ts`, `registry-seed.test.ts`, `blocked.test.ts`               | Unit tests                                                                                                                       |
+| `web/tests/e2e/reddit.spec.ts` (new)                                                                                                                        | End-to-end tests on three engines                                                                                                |
+| `README.md`, `PLAN.md`, `CHANGELOG.md`, `docs/qa.md`, `docs/decisions/0008-reddit-posts.md` (new), `scripts/smoke-urls.txt`, the three `package.json` files | Docs and release (Task 7)                                                                                                        |
 
 ---
 
 ### Task 1: Recognising Reddit addresses
 
 **Files:**
+
 - Create: `web/tests/fixtures/reddit.ts`
 - Create: `web/src/net/adapters/reddit.ts`
 - Test: `web/tests/unit/reddit.test.ts`
 
 **Interfaces:**
+
 - Produces (in `reddit.ts`):
   - `interface RedditPost { id: string; subreddit?: string; user?: string; slug?: string; commentId?: string }`
   - `type RedditMatch = { kind: 'post'; post: RedditPost } | { kind: 'share'; url: string }`
@@ -91,14 +94,23 @@ describe('matchReddit', () => {
   it.each([
     [CANONICAL, post],
     [`${CANONICAL}?utm_source=share&utm_medium=web3x#comments`, post],
-    ['https://old.reddit.com/r/cardmakers/comments/1q2w3e4/', { id: POST_ID, subreddit: 'cardmakers' }],
+    [
+      'https://old.reddit.com/r/cardmakers/comments/1q2w3e4/',
+      { id: POST_ID, subreddit: 'cardmakers' },
+    ],
     ['https://np.reddit.com/r/CardMakers/comments/1q2w3e4', { id: POST_ID, subreddit: SUB }],
     ['https://reddit.com/comments/1q2w3e4', { id: POST_ID }],
     ['https://redd.it/1q2w3e4', { id: POST_ID }],
-    ['https://www.reddit.com/user/slide_smith/comments/1q2w3e4/a_post/', { id: POST_ID, user: AUTHOR, slug: 'a_post' }],
+    [
+      'https://www.reddit.com/user/slide_smith/comments/1q2w3e4/a_post/',
+      { id: POST_ID, user: AUTHOR, slug: 'a_post' },
+    ],
     ['https://www.reddit.com/u/slide_smith/comments/1q2w3e4/', { id: POST_ID, user: AUTHOR }],
     [`${CANONICAL}k9x8y7z/`, { ...post, commentId: 'k9x8y7z' }],
-    ['https://www.reddit.com/r/CardMakers/comments/1q2w3e4/comment/k9x8y7z/', { id: POST_ID, subreddit: SUB, commentId: 'k9x8y7z' }],
+    [
+      'https://www.reddit.com/r/CardMakers/comments/1q2w3e4/comment/k9x8y7z/',
+      { id: POST_ID, subreddit: SUB, commentId: 'k9x8y7z' },
+    ],
   ])('%s is a post', (url, expected) => {
     expect(matchReddit(url)).toEqual({ kind: 'post', post: expected });
   });
@@ -123,13 +135,21 @@ describe('matchReddit', () => {
 
 describe('redditCanonical', () => {
   it('builds the address printed on the card and sent to oEmbed', () => {
-    expect(redditCanonical({ id: POST_ID, subreddit: SUB, slug: SLUG, commentId: 'k9x8y7z' })).toBe(CANONICAL);
-    expect(redditCanonical({ id: POST_ID, subreddit: SUB })).toBe('https://www.reddit.com/r/CardMakers/comments/1q2w3e4/');
-    expect(redditCanonical({ id: POST_ID, user: AUTHOR, slug: 'a_post' })).toBe('https://www.reddit.com/user/slide_smith/comments/1q2w3e4/a_post/');
+    expect(redditCanonical({ id: POST_ID, subreddit: SUB, slug: SLUG, commentId: 'k9x8y7z' })).toBe(
+      CANONICAL,
+    );
+    expect(redditCanonical({ id: POST_ID, subreddit: SUB })).toBe(
+      'https://www.reddit.com/r/CardMakers/comments/1q2w3e4/',
+    );
+    expect(redditCanonical({ id: POST_ID, user: AUTHOR, slug: 'a_post' })).toBe(
+      'https://www.reddit.com/user/slide_smith/comments/1q2w3e4/a_post/',
+    );
     expect(redditCanonical({ id: POST_ID })).toBe('https://www.reddit.com/comments/1q2w3e4/');
   });
   it('asks oEmbed about the canonical post', () => {
-    expect(redditOembedUrl(CANONICAL)).toBe(`https://www.reddit.com/oembed?url=${encodeURIComponent(CANONICAL)}`);
+    expect(redditOembedUrl(CANONICAL)).toBe(
+      `https://www.reddit.com/oembed?url=${encodeURIComponent(CANONICAL)}`,
+    );
   });
 });
 ```
@@ -161,11 +181,13 @@ git commit -m "feat(reddit): recognise Reddit post, comment, short and share lin
 ### Task 2: From an oEmbed reply to an Extraction, and the registry entry
 
 **Files:**
+
 - Modify: `web/src/net/adapters/reddit.ts`
 - Modify: `web/src/brand/outlets.json`
 - Test: `web/tests/unit/reddit.test.ts`, `web/tests/unit/registry-seed.test.ts`
 
 **Interfaces:**
+
 - Consumes: `RedditPost` and `redditCanonical` from Task 1.
 - Produces (in `reddit.ts`):
   - `interface RedditOembed { title: string; author_name?: string; html?: string }`
@@ -180,9 +202,12 @@ describe('parseOembed', () => {
   it('accepts a reply with a title', () => {
     expect(parseOembed(JSON.stringify(OEMBED_REPLY))?.title).toBe(TITLE);
   });
-  it.each(['<!doctype html><title>Reddit</title>', '{}', '{"title":"  "}', 'not json'])('rejects %s', (text) => {
-    expect(parseOembed(text)).toBeNull();
-  });
+  it.each(['<!doctype html><title>Reddit</title>', '{}', '{"title":"  "}', 'not json'])(
+    'rejects %s',
+    (text) => {
+      expect(parseOembed(text)).toBeNull();
+    },
+  );
 });
 
 describe('oembedToExtraction', () => {
@@ -199,10 +224,14 @@ describe('oembedToExtraction', () => {
     expect([e.description, e.published, e.images]).toEqual([[], [], []]);
   });
   it('drops a deleted author', () => {
-    expect(oembedToExtraction({ ...OEMBED_REPLY, author_name: '[deleted]' }, { id: POST_ID }).authors).toEqual([]);
+    expect(
+      oembedToExtraction({ ...OEMBED_REPLY, author_name: '[deleted]' }, { id: POST_ID }).authors,
+    ).toEqual([]);
   });
   it('uses u/name as the kicker for posts on a profile', () => {
-    expect(oembedToExtraction({ title: TITLE }, { id: POST_ID, user: AUTHOR }).kicker[0]?.value).toBe('u/slide_smith');
+    expect(
+      oembedToExtraction({ title: TITLE }, { id: POST_ID, user: AUTHOR }).kicker[0]?.value,
+    ).toBe('u/slide_smith');
   });
   it('leaves the kicker empty when no subreddit is known', () => {
     expect(oembedToExtraction({ title: TITLE }, { id: POST_ID }).kicker).toEqual([]);
@@ -211,6 +240,7 @@ describe('oembedToExtraction', () => {
 ```
 
 In `registry-seed.test.ts`:
+
 - Add `['www.reddit.com', 'reddit']`, `['old.reddit.com', 'reddit']` and `['redd.it', 'reddit']` to the "matches the hosts people paste" table.
 - Add this test:
 
@@ -251,10 +281,12 @@ git commit -m "feat(reddit): map oEmbed replies and add Reddit to the registry"
 ### Task 3: The link route in the pipeline
 
 **Files:**
+
 - Modify: `web/src/core/types.ts`, `web/src/core/model.ts`, `web/src/net/pipeline.ts`
 - Test: `web/tests/unit/model.test.ts`, `web/tests/unit/pipeline.test.ts`
 
 **Interfaces:**
+
 - Consumes: everything Tasks 1 and 2 produce.
 - Produces:
   - `ArticleModel.partialNote?: string` (text shown in place of the generic partial-card message)
@@ -267,6 +299,7 @@ git commit -m "feat(reddit): map oEmbed replies and add Reddit to the registry"
 In `model.test.ts`, test that `buildModel(extraction, { ...base, partialNote: 'note' })` gives `status: 'partial'` and `partialNote: 'note'`. A blocked verdict still gives `status: 'blocked'`.
 
 In `pipeline.test.ts`, add a `describe('Reddit adapter through the pipeline')`. It uses `rig({ text })`, where `text(target)` returns `{ bytes: JSON.stringify(OEMBED_REPLY), type: 'application/json' }` for `redditOembedUrl(CANONICAL)`. The tests:
+
 - **Card from the embed endpoint:** resolve `${CANONICAL}?utm_source=share`. Expect:
   - `provenance` `['adapter']`, `status` `'partial'`, `partialNote` `REDDIT_PARTIAL_NOTE`
   - title `TITLE`, kicker `r/CardMakers`, authors `['u/slide_smith']`, siteName `Reddit`
@@ -310,6 +343,7 @@ git commit -m "feat(reddit): build Reddit cards from oEmbed through the proxy"
 ### Task 4: Recognising Reddit's bot-check page
 
 **Files:**
+
 - Modify: `web/src/core/blocked.ts` (`BODY_MARKERS`)
 - Create: `web/tests/fixtures/pages/reddit-challenge.html` and `.expected.json`
 - Test: `web/tests/unit/blocked.test.ts`, `web/tests/unit/pipeline.test.ts`, `web/tests/unit/fixtures.test.ts` (automatic)
@@ -353,11 +387,13 @@ git commit -m "fix(blocked): recognise Reddit's bot-check page"
 ### Task 5: Banner, messages and the comment notice, end to end
 
 **Files:**
+
 - Modify: `web/src/ui/editor.ts` (in `renderBanner`, the non-blocked message)
 - Modify: `web/src/ui/app.ts` (`MESSAGES`, the failure mapping, `noticesFor`)
 - Create: `web/tests/e2e/reddit.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `partialNote`, `extras.reddit`, `REDDIT_COMMENT_NOTICE` and the `REDDIT_*` error codes from Task 3.
 
 - [ ] **Step 1: Write the failing e2e tests** in `reddit.spec.ts`. Each one uses `mockProxy(page, { pages: { [oembed]: { body: JSON.stringify(OEMBED_REPLY), type: 'application/json' } } })` from `./helpers.ts`, where `oembed = \`https://www.reddit.com/oembed?url=${encodeURIComponent(CANONICAL)}\``. Then it fills `getByLabel('News article link')` and presses Enter.
@@ -402,6 +438,7 @@ git commit -m "feat(reddit): Reddit banner, messages and comment notice"
 **Needs the owner's saved page (spec, open item 1).**
 
 **Files:**
+
 - Create: `web/src/net/adapters/reddit-page.ts`
 - Create: `web/tests/fixtures/pages/reddit-like-post.html` and `.expected.json`
 - Modify: `web/src/net/pipeline.ts` (`resolveFromHtml`)
@@ -409,6 +446,7 @@ git commit -m "feat(reddit): Reddit banner, messages and comment notice"
 - Test: `web/tests/unit/reddit-page.test.ts`, `web/tests/unit/bookmarklet-collector.test.ts`, `web/tests/e2e/reddit.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `matchReddit` and `RedditPost` (Task 1), and `REDDIT_BRAND`/`REDDIT_LOGO` (Task 2).
 - Produces: `refineRedditPage(e: Extraction, doc: Document, post: RedditPost): Extraction`. It is pure and returns a new `Extraction`.
 
@@ -432,6 +470,7 @@ Record what holds the title (and how Reddit decorates it), the preview text, the
 - [ ] **Step 4: Write the failing tests**
 
 In `reddit-page.test.ts`, refine `extractFixture('reddit-like-post.html', OUTLETS.find((o) => o.id === 'reddit'))`, with `OUTLETS` from `src/state/defaults.ts`. Expect:
+
 - title `TITLE`, with no Reddit decoration
 - `description[0].value` equal to the fixture's preview text, at most 400 characters
 - `published[0].value` matching the fixture's date (`y`, `m`, `d`, `hh`, `mi`, `offsetMin`)
@@ -476,6 +515,7 @@ git commit -m "feat(reddit): full Reddit cards from the bookmarklet and pasted s
 ### Task 7: Docs, release and the live checklist
 
 **Files:**
+
 - Modify: `README.md`, `PLAN.md`, `CHANGELOG.md`, `docs/qa.md`, `scripts/smoke-urls.txt`, `package.json`, `web/package.json`, `proxy/package.json`
 - Create: `docs/decisions/0008-reddit-posts.md`
 
