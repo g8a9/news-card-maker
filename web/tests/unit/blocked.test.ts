@@ -175,3 +175,12 @@ describe('assessPage (PLAN.md §5.7)', () => {
     expect(qualityScore({ ...empty(), siteName: cand('host', 'url') })).toBe(0);
   });
 });
+
+describe("Reddit's bot check", () => {
+  it('counts as a challenge', () => {
+    expect(extractFixture('reddit-challenge.html').verdict).toMatchObject({
+      blocked: true,
+      kind: 'challenge',
+    });
+  });
+});

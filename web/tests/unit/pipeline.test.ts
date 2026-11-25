@@ -14,6 +14,7 @@ import {
   resolveArticle,
   resolveFromHtml,
 } from '../../src/net/pipeline.ts';
+import { OUTLETS } from '../../src/state/defaults.ts';
 import { CANONICAL, OEMBED_REPLY, TITLE } from '../fixtures/reddit.ts';
 import { NOW, readFixture } from './helpers.ts';
 
@@ -374,6 +375,16 @@ describe('Reddit adapter through the pipeline', () => {
       .filter((c) => c.includes('/api/text'))
       .map((c) => decodeURIComponent(c.split('?url=')[1] as string));
   const embedOnly = () => rig({ text: (t) => (t === OEMBED ? reply() : undefined) });
+
+  it("shows Reddit's bot-check page as blocked, not as a card", async () => {
+    const page = 'https://www.reddit.com/r/CardMakers/';
+    const r = rig({
+      text: (t) => (t === page ? fixtureReply('reddit-challenge.html') : undefined),
+    });
+    const model = await resolveArticle(page, options(r, { outlets: OUTLETS }));
+    expect(model.status).toBe('blocked');
+    expect(model.blockKind).toBe('challenge');
+  });
 
   it('builds a card from the embed endpoint without fetching the post page', async () => {
     const r = embedOnly();

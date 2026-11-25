@@ -28,6 +28,8 @@ const BODY_MARKERS = [
   'px-captcha',
   'perimeterx',
   'datadome',
+  // Reddit's bot check: a hidden form that waits for a script to fill it in.
+  'name="js_challenge"',
 ];
 
 export type BlockKind =
