@@ -22,16 +22,21 @@ const FONT_IDS: FontId[] = [
   'system',
 ];
 
+const OUTLET_PARTS = ['kicker', 'authors'] as const;
+
 const pick = <T extends string>(value: string | undefined, allowed: readonly T[]): T | undefined =>
   allowed.find((a) => a === value);
 
 /**
  * The style for a freshly loaded card: the user's current choices, plus the outlet's defaults when the
  * user has not changed them away from the factory style (a user who picked "Dark" keeps it across outlets).
+ * Parts an outlet switches on count for its own cards only: other outlets look as they did before.
  */
 export function styleForNewCard(current: CardStyle, outlet?: Outlet | null): CardStyle {
   const factory = defaultStyle();
   const next: CardStyle = { ...current, show: { ...current.show } };
+  for (const part of current.autoShown ?? []) next.show[part] = factory.show[part];
+  next.autoShown = undefined;
   const d = outlet?.defaults;
   if (d) {
     const theme = pick(d.theme, THEMES);
@@ -42,6 +47,9 @@ export function styleForNewCard(current: CardStyle, outlet?: Outlet | null): Car
     if (font && current.fonts.headline === factory.fonts.headline) {
       next.fonts = { ...current.fonts, headline: font };
     }
+    const added = OUTLET_PARTS.filter((part) => d.show?.includes(part) && !next.show[part]);
+    for (const part of added) next.show[part] = true;
+    if (added.length > 0) next.autoShown = added;
   }
   return next;
 }

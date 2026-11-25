@@ -69,6 +69,8 @@ export interface CardStyle {
     url: boolean;
     qr: boolean;
   };
+  /** Parts the card's outlet switched on, which are switched off again for the next card. */
+  autoShown?: Array<'kicker' | 'authors'>;
   urlStyle: 'clean' | 'full' | 'domain';
   dateFormat: 'long' | 'medium' | 'short' | 'iso';
   /** 'auto' = the viewer's browser language, 'article' = the article's language, or a BCP 47 tag. */

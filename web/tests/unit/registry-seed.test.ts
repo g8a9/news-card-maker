@@ -70,12 +70,12 @@ describe('outlets.json', () => {
     }
   });
 
-  it("gives Reddit the adapter's logo and colour, and no style defaults", () => {
+  it("gives Reddit the adapter's logo and colour, and no theme or layout of its own", () => {
     const reddit = OUTLETS.find((o) => o.id === 'reddit');
     expect(reddit).toBeDefined();
     expect(reddit?.colors?.brand).toBe(REDDIT_BRAND);
     expect(reddit?.logo?.icon?.url).toBe(REDDIT_LOGO);
-    expect(reddit?.defaults).toBeUndefined();
+    expect(reddit?.defaults).toEqual({ show: ['kicker', 'authors'] });
   });
 
   it('only sets style defaults the app knows', () => {
@@ -86,5 +86,43 @@ describe('outlets.json', () => {
       if (o.defaults?.headlineFont)
         expect(style.fonts.headline, o.id).toBe(o.defaults.headlineFont);
     }
+  });
+});
+
+describe('the section and byline on Reddit cards', () => {
+  const outlet = (id: string) => OUTLETS.find((o) => o.id === id);
+  const reddit = outlet('reddit');
+  const guardian = outlet('guardian');
+  const visible = (style: ReturnType<typeof defaultStyle>) => [
+    style.show.kicker,
+    style.show.authors,
+  ];
+
+  it('are shown, with the usual theme, layout and font', () => {
+    const style = styleForNewCard(defaultStyle(), reddit);
+    expect(visible(style)).toEqual([true, true]);
+    expect([style.theme, style.template, style.fonts.headline]).toEqual([
+      defaultStyle().theme,
+      defaultStyle().template,
+      defaultStyle().fonts.headline,
+    ]);
+  });
+
+  it('are hidden again on the next outlet, which looks as it always did', () => {
+    const after = styleForNewCard(styleForNewCard(defaultStyle(), reddit), guardian);
+    expect(visible(after)).toEqual([false, false]);
+    expect(after).toEqual(styleForNewCard(defaultStyle(), guardian));
+  });
+
+  it('stay as the user set them', () => {
+    const mine = defaultStyle();
+    mine.show.kicker = true;
+    const after = styleForNewCard(styleForNewCard(mine, reddit), guardian);
+    expect(visible(after)).toEqual([true, false]);
+  });
+
+  it('come back on the next Reddit card', () => {
+    const first = styleForNewCard(defaultStyle(), reddit);
+    expect(visible(styleForNewCard(first, reddit))).toEqual([true, true]);
   });
 });
