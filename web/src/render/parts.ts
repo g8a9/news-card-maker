@@ -33,12 +33,20 @@ export function buildParts(
 ): Parts {
   return {
     masthead: masthead(article, style, content, assets),
-    kicker: content.kicker ? h('p', { class: 'nc-kicker' }, content.kicker) : null,
+    kicker: content.kicker ? kicker(content.kicker) : null,
     headline: h('h1', { class: 'nc-headline' }, content.title),
     deck: content.description ? h('p', { class: 'nc-deck' }, content.description) : null,
     meta: meta(content),
     media: media(article, style, assets),
   };
+}
+
+/** A community's or person's name (Reddit's r/… and u/…) keeps its own capitals. */
+const NAME_LABEL = /^[ru]\//;
+
+function kicker(text: string): HTMLElement {
+  const name = NAME_LABEL.test(text) ? ' nc-kicker-name' : '';
+  return h('p', { class: `nc-kicker${name}` }, text);
 }
 
 function masthead(

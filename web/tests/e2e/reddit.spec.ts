@@ -26,7 +26,8 @@ test("a Reddit link gets a quick card from Reddit's embed endpoint", async ({ pa
   const mock = await paste(page, CANONICAL);
   const card = page.locator('.stage-scaler');
   await expect(card.locator('.nc-headline')).toHaveText(TITLE);
-  await expect(card.locator('.nc-kicker')).toHaveText('r/CardMakers');
+  // As Reddit writes it: the section label's capitals don't apply to a subreddit's name.
+  await expect(card.locator('.nc-kicker')).toHaveText('r/CardMakers', { useInnerText: true });
   await expect(card.locator('.nc-authors')).toContainText('u/slide_smith');
   await expect(card.locator('.nc-site')).toHaveText('Reddit');
   await expect(page.locator('.banner-text')).toHaveText(NOTE);

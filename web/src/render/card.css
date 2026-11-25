@@ -158,6 +158,10 @@
   text-transform: uppercase;
   color: var(--accent);
 }
+.nc-kicker-name {
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
 .nc-headline {
   flex: none;
   font-family: var(--font-head);
