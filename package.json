@@ -1,6 +1,6 @@
 {
   "name": "news-card-maker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Turn a news link into a clean, citable card for your slides.",
   "license": "MIT",

@@ -60,6 +60,14 @@ ways forward that use what _your own browser_ can already see:
 - **Start from scratch.** Type the headline and pick an outlet from the built-in list to get its logo and
   colours.
 
+### Reddit posts
+
+Paste a post's link (comment links, `redd.it` short links and share links work too) and the card shows
+its title, subreddit and author. Reddit shows apps a bot check instead of the post page, so these come
+from Reddit's public embed endpoint, which gives no text and no date. Add them in the panel if you need
+them. The bookmarklet and Paste page source aren't tuned for Reddit pages yet: if you use them, check
+the picture and the date before citing.
+
 ## Privacy and third parties
 
 There is no analytics, no tracking, no cookies, and nothing is stored in your browser. Fonts are bundled
@@ -72,6 +80,8 @@ with the app, not loaded from a font service. Here is everything that is contact
 | **The publisher's own server**                                 | When you ask for its link                                      | One request for that page, then its declared images and logos, from the proxy with an honest `User-Agent` that names this tool.                                                                                                   |
 | **Hacker News** (`hacker-news.firebaseio.com`)                 | Only when the link is a Hacker News item                       | The item number, straight from your browser (the site's own public API).                                                                                                                                                          |
 | **Wikimedia Commons**                                          | When a built-in outlet's logo is hosted there                  | The logo address, through the proxy.                                                                                                                                                                                              |
+| **Reddit** (`www.reddit.com/oembed`)                           | Only when the link is a Reddit post                            | The post's address, through the proxy (Reddit's public embed endpoint). For a share link, the proxy also opens that link once to find the post.                                                                                   |
+| **Reddit's image server** (`www.redditstatic.com`)             | When the card is for a Reddit post                             | The logo address, through the proxy.                                                                                                                                                                                              |
 
 The bookmarklet, pasted source and manual mode never contact the publisher at all. Features planned for
 the next phase (an Internet Archive fallback, feed discovery on publishers' home pages and an optional

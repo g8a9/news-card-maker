@@ -39,12 +39,15 @@ read their clipboard.
 
 ## Live sites
 
-| Check                                                                                      | Status |
-| ------------------------------------------------------------------------------------------ | ------ |
-| Paste five articles from outlets you read; headline, outlet, date and image are right      | ☐      |
-| The bookmarklet works on a live Economist article in Chrome and in Safari (M6 acceptance)  | ☐      |
-| The same on a live Guardian, NYT and FT article, and in Firefox                            | ☐      |
-| `npm run smoke -- --proxy <deployed proxy>` report has no surprises after the first deploy | ☐      |
+| Check                                                                                                                                     | Status |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Paste five articles from outlets you read; headline, outlet, date and image are right                                                     | ☐      |
+| The bookmarklet works on a live Economist article in Chrome and in Safari (M6 acceptance)                                                 | ☐      |
+| The same on a live Guardian, NYT and FT article, and in Firefox                                                                           | ☐      |
+| `npm run smoke -- --proxy <deployed proxy>` report has no surprises after the first deploy                                                | ☐      |
+| The example Reddit post (`scripts/smoke-urls.txt`) on the deployed site gives the headline, subreddit, author, logo and the Reddit banner | ☐      |
+| A link from Reddit's Share button opens the right post, or shows the share-link message                                                   | ☐      |
+| The bookmarklet on a Reddit post: note which of title, text, date and picture come out right (not tuned for Reddit yet)                   | ☐      |
 
 ## Keyboard and accessibility
 
