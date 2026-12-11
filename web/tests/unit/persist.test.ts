@@ -118,7 +118,7 @@ describe('presets', () => {
 
     expect(importPresetsJson('{not json')).toEqual({
       ok: false,
-      error: "That file isn't valid JSON.",
+      error: 'That file isn’t valid JSON.',
     });
     expect(importPresetsJson(JSON.stringify({ v: 2, presets: [] })).ok).toBe(false);
     expect(importPresetsJson(JSON.stringify({ v: 1, presets: [{ nope: true }] })).ok).toBe(false);

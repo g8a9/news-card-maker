@@ -16,7 +16,7 @@ export function bookmarkletDialog(deps: BookmarkletDeps): DialogContent {
   const feedback = h('span', { class: 'dialog-feedback', role: 'status' });
 
   // The one javascript: URL in the app. It is our own bundle, built at build time; the only value
-  // interpolated into it is this page's address. h() refuses such URLs on purpose, so it is set directly.
+  // interpolated into it is this page’s address. h() refuses such URLs on purpose, so it is set directly.
   const link = h('a', { class: 'bookmarklet-link', draggable: 'true' }, 'Make news card');
   link.setAttribute('href', code);
   link.addEventListener('click', (event) => {
@@ -63,7 +63,7 @@ export function bookmarkletDialog(deps: BookmarkletDeps): DialogContent {
       h(
         'p',
         { class: 'dialog-note' },
-        "Only the page's preview details travel back (the tags a link preview reads, its main headings and dates, and its header logo), never the article text. They go inside the address of this page, which no server receives. The app then loads the image and logo through the fetch service, as it does for any link.",
+        'Only the page’s preview details travel back (the tags a link preview reads, its main headings and dates, and its header logo), never the article text. They go inside the address of this page, which no server receives. The app then loads the image and logo through the fetch service, as it does for any link.',
       ),
       h(
         'p',

@@ -20,7 +20,7 @@ export function copyFallbackDialog(onDownload: () => void): DialogContent {
       h(
         'p',
         { class: 'dialog-note' },
-        "Your browser didn't allow copying automatically. Right-click the image (or press and hold it) and choose Copy Image, or download it.",
+        'Your browser didn’t allow copying automatically. Right-click the image (or press and hold it) and choose Copy Image, or download it.',
       ),
       url ? h('img', { class: 'fallback-img', src: url, alt: 'The exported card' }) : null,
       h(

@@ -1,6 +1,6 @@
 # 0001: Capture library: `@zumer/snapdom`, not `modern-screenshot`
 
-- **Status:** accepted, 2026-11-07
+- **Status:** accepted, 2026-11-07. _Update 2026-12-11 (M11, ADR 0012): the library is loaded lazily via dynamic `import()` on first capture, keeping it out of the initial-JS budget; the choice itself is unchanged._
 - **Plan reference:** D4, §8.1, §15 M5 ("spike first")
 
 ## Context

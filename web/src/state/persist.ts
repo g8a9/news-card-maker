@@ -143,10 +143,10 @@ export function importPresetsJson(text: string): ImportResult {
   try {
     parsed = JSON.parse(text);
   } catch {
-    return { ok: false, error: "That file isn't valid JSON." };
+    return { ok: false, error: 'That file isn’t valid JSON.' };
   }
   if (typeof parsed !== 'object' || parsed === null)
-    return { ok: false, error: "That file doesn't look like a presets export." };
+    return { ok: false, error: 'That file doesn’t look like a presets export.' };
   const record = parsed as Record<string, unknown>;
   if (record.v !== 1) return { ok: false, error: 'This presets file is from a different version.' };
   const list = Array.isArray(record.presets)
@@ -154,7 +154,7 @@ export function importPresetsJson(text: string): ImportResult {
     : typeof record.name === 'string'
       ? [{ name: record.name, style: record.style }]
       : null;
-  if (!list) return { ok: false, error: "That file doesn't look like a presets export." };
+  if (!list) return { ok: false, error: 'That file doesn’t look like a presets export.' };
   const presets = cleanPresets(list);
   if (presets.length === 0)
     return { ok: false, error: 'No usable presets were found in that file.' };

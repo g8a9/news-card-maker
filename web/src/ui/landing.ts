@@ -164,7 +164,7 @@ export function createLanding(store: Store<AppState>, on: LandingHandlers): HTML
     );
 
   const root = h(
-    'section',
+    'main',
     { class: 'landing', 'aria-labelledby': 'landing-title' },
     h(
       'div',

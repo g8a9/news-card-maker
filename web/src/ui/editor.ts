@@ -45,17 +45,17 @@ export function blockedMessage(article: ArticleModel): string {
   const name = effective(article.fields.siteName) ?? hostOf(article);
   switch (article.blockKind) {
     case 'paywall-wall':
-      return `${name} requires a subscription, so we couldn't read this page automatically.`;
+      return `${name} requires a subscription, so we couldn’t read this page automatically.`;
     case 'geo':
-      return `${name} isn't available from our server's region, so we couldn't read this page.`;
+      return `${name} isn’t available from our server’s region, so we couldn’t read this page.`;
     case 'consent-wall':
-      return `${name} asks for cookie consent before showing the page, so we couldn't read it.`;
+      return `${name} asks for cookie consent before showing the page, so we couldn’t read it.`;
     case 'not-html':
-      return "That link doesn't point to a web page we can read.";
+      return 'That link doesn’t point to a web page we can read.';
     case 'no-metadata':
-      return "We couldn't find a headline on this page.";
+      return 'We couldn’t find a headline on this page.';
     default:
-      return `${name} didn't let us read this page automatically. That's common with sites that use bot protection.`;
+      return `${name} didn’t let us read this page automatically. That’s common with sites that use bot protection.`;
   }
 }
 
@@ -98,6 +98,7 @@ export function createEditor(store: Store<AppState>, deps: EditorDeps): Editor {
   const topbar = h(
     'header',
     { class: 'topbar' },
+    h('h1', { class: 'visually-hidden' }, 'News Card Maker'),
     h('button', { type: 'button', class: 'brand', on: { click: deps.newCard } }, 'News Card Maker'),
     urlForm,
     h(

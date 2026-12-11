@@ -86,13 +86,13 @@ const MESSAGES = {
   invalid: 'Paste a full link, starting with https://',
   proxy: 'The fetch service is unavailable. Try again in a minute, or paste the page source.',
   rate: 'Too many requests right now. Try again in a minute.',
-  fetch: "We couldn't read that page. Try the bookmarklet, or paste the page source.",
-  hn: "Hacker News didn't answer. Try again in a minute.",
+  fetch: 'We couldn’t read that page. Try the bookmarklet, or paste the page source.',
+  hn: 'Hacker News didn’t answer. Try again in a minute.',
   reddit:
-    "Reddit didn't share this post. It may be removed, private or age-restricted. Open it and use the bookmarklet, or paste the page source.",
+    'Reddit didn’t share this post. It may be removed, private or age-restricted. Open it and use the bookmarklet, or paste the page source.',
   unknown: 'Something went wrong while reading that page. Try again, or paste the page source.',
   bookmarklet:
-    "The bookmarklet's data wasn't valid. Run the bookmarklet again, or paste the page source.",
+    'The bookmarklet’s data wasn’t valid. Run the bookmarklet again, or paste the page source.',
 } as const;
 
 /** What the manual dialog starts with: whatever was found on the page, else nothing. */

@@ -9,7 +9,8 @@
   --border-strong: #2e2e34;
   --text: #ededef;
   --text-muted: #9a9aa3;
-  --text-subtle: #6b6b74;
+  /* ≥4.5:1 on --bg (axe, M11): small-print text must pass contrast, not just look quiet. */
+  --text-subtle: #8f8f9a;
   --primary-bg: #f5f5f7;
   --primary-text: #0a0a0b;
   --danger: #f87171;

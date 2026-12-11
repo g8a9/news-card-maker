@@ -6,7 +6,7 @@ const OEMBED = `https://www.reddit.com/oembed?url=${encodeURIComponent(CANONICAL
 const NOTE =
   'Reddit only shares the title from a link. Add a subtitle or date in the panel if you need them.';
 const UNAVAILABLE =
-  "Reddit didn't share this post. It may be removed, private or age-restricted. Open it and use the bookmarklet, or paste the page source.";
+  'Reddit didn’t share this post. It may be removed, private or age-restricted. Open it and use the bookmarklet, or paste the page source.';
 const COMMENT = 'This link points to a comment. The card shows its post.';
 const SHORT =
   "Reddit short links can't be opened from here. Open it in your browser and paste the full address, or use the bookmarklet on the post.";

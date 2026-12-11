@@ -2,11 +2,12 @@
 
 All notable changes to this project are listed here, newest first.
 
-## Unreleased
+## 1.0.0 — 2026-12-11
 
 - M8: brand intelligence. Header logo extraction with inert inline-SVG serialisation; full logo analysis (background, dominant colours, monochrome/photo detection) with sequential validation; web-app manifest fetching merged into brand colours and logo candidates; featured-image palette feeding accent swatches and a real Image theme; BBC branded-image URL repair; and the full 35-outlet registry, every logo and feed verified with `registry:check --local`. The Washington Post is not in the registry yet (its server resets connections from here, so no logo could be verified). Docs/decisions/0009.
 - M9: fallbacks II. Blocked or poor pages are rescued from the outlet's RSS/Atom feed (registry feeds, page-declared feeds, then homepage discovery; GUID-aware matching) and from Internet Archive snapshots, merged into one card with a provenance note; registry-blocked outlets start fallbacks in parallel. A Settings dialog (landing page and editor gear) switches the Archive fallback, homepage discovery and the Google favicon fallback off and on, stored in this browser only. Docs/decisions/0010.
 - M10: persistence and sharing. The address bar carries the card's style and text edits in `#s=` (with `?url=`), so a copied link — or a reload — restores the exact card; the style is also remembered for the next visit. A Presets section saves named styles (e.g. “Lecture deck”) with JSON export/import. Finished link cards are kept in IndexedDB history (last 30, with thumbnails) and shown as recents on the landing page, with Clear history. Everything stays in this browser. Docs/decisions/0011.
+- M11: polish, closing v1.0. The snapdom capture library (~99 KB) now loads lazily on first capture, cutting initial JS to 66.6 KB gzipped — inside the 120 KB budget, now enforced by `npm run check:bundle` in CI. Axe audits run in e2e over the landing page, editor, blocked state and dialogs (0 violations in all three browsers; fixed along the way: muted-text contrast, a missing `<main>` landmark, the editor's heading). Lighthouse on the landing page: Performance 98, Accessibility 100. Arabic, Hebrew, Japanese and ISO-8859-1 Italian articles are covered end to end. Copy pass over error/empty-state prose. Docs/decisions/0012 and docs/qa.md.
 
 ## 0.2.0
 

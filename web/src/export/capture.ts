@@ -1,7 +1,14 @@
 // The one place that knows which DOM-to-image library is in use (docs/decisions/0001-capture-library.md).
-// Swapping libraries means rewriting renderToBlob and nothing else.
-import { snapdom } from '@zumer/snapdom';
+// Swapping libraries means rewriting renderToBlob and nothing else. The library itself is loaded
+// lazily on first capture (M11): it is ~98 KB gzipped, and the landing page must stay inside the
+// 120 KB initial-JS budget (PLAN.md §1.4) without it.
 import { h } from '../render/h.ts';
+
+let snapdomPromise: Promise<typeof import('@zumer/snapdom')> | null = null;
+function loadSnapdom(): Promise<typeof import('@zumer/snapdom')> {
+  snapdomPromise ??= import('@zumer/snapdom');
+  return snapdomPromise;
+}
 
 export type CaptureType = 'image/png' | 'image/jpeg' | 'image/webp';
 
@@ -49,6 +56,7 @@ async function capture(node: HTMLElement, options: CaptureOptions): Promise<Blob
   document.body.append(host);
   try {
     await whenReady(clone);
+    const { snapdom } = await loadSnapdom();
     const result = await snapdom(clone, {
       scale: options.scale,
       dpr: 1,

@@ -1,6 +1,6 @@
 {
   "name": "@ncm/web",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "prepreview": "node ../scripts/build-bookmarklet.ts"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.0",
     "jsdom": "^31.0.0",
     "modern-screenshot": "^4.7.0",

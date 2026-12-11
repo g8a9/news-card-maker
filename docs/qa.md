@@ -3,6 +3,19 @@
 Automated tests cover a lot (see `AGENTS.md`), but a few things need a real browser or a real slides app.
 Tick a row when you have checked it, with the date and the browser or app version. Nothing below has been
 ticked yet: the implementation was verified with Playwright's Chromium, Firefox and WebKit builds only.
+The owner has live-tested each deployment from M8 through M10 (2026-12-11) and reported it working;
+rows below stay unticked unless that specific check was confirmed.
+
+## Automated quality gates (M11, 2026-12-11)
+
+Measured in the M11 session; see `docs/decisions/0012-polish-v1.md` for the full §1.4 table.
+
+| Gate                               | How                                                                                                  | Result                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Initial JS ≤ 120 KB gzipped (§1.4) | `npm run build && npm run check:bundle` (also a CI step)                                             | 66.6 KB (snapdom capture library loads lazily)    |
+| Lighthouse (landing)               | `lighthouse` against the built preview, performance + accessibility                                  | Performance 98, Accessibility 100 (local lab run) |
+| axe audits                         | `tests/e2e/accessibility.spec.ts` — landing, editor, blocked state, Settings/help/manual dialogs     | 0 violations in Chromium, Firefox, WebKit         |
+| i18n end to end                    | `tests/e2e/i18n.spec.ts` — Arabic/Hebrew RTL, Japanese, Italian ISO-8859-1 through the full pipeline | Passing in all three engines                      |
 
 ## Copy to the clipboard (PLAN.md §8.2, M5 acceptance)
 

@@ -36,7 +36,7 @@ test.describe('a page that cannot be read', () => {
 
     // The message and the ways forward replace the card.
     const banner = page.locator('.banner-blocked');
-    await expect(banner).toContainText("didn't let us read this page automatically");
+    await expect(banner).toContainText('didn’t let us read this page automatically');
     await expect(page.locator('.editor')).toHaveAttribute('data-blocked', 'true');
     await expect(page.locator('.stage')).toBeHidden();
     await expect(page.locator('#download-btn')).toBeHidden();
@@ -119,7 +119,7 @@ test.describe('a page that cannot be read', () => {
     await page.goto('/');
     await tryLink(page, NOTES);
     const banner = page.locator('.banner');
-    await expect(banner).toContainText("couldn't find a headline");
+    await expect(banner).toContainText('couldn’t find a headline');
     await banner.getByRole('button', { name: 'Fill in manually' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Start from scratch' });
@@ -226,7 +226,7 @@ test.describe('the bookmarklet', () => {
   test('data that is not valid is explained, and dropped from the address', async ({ page }) => {
     await mockProxy(page, { pages });
     await page.goto('/#bm=this-is-not-a-payload');
-    await expect(page.getByRole('alert')).toContainText("bookmarklet's data wasn't valid");
+    await expect(page.getByRole('alert')).toContainText('bookmarklet’s data wasn’t valid');
     await expect(page.getByLabel('News article link')).toBeVisible();
     expect(page.url()).toBe('http://localhost:4173/');
   });
