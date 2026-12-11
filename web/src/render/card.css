@@ -227,6 +227,27 @@
   direction: ltr;
   unicode-bidi: isolate;
 }
+.nc-meta-end {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+  min-inline-size: 0;
+  flex: 0 1 auto;
+}
+/* QR plate (E2): white on every theme, padding is the scanner quiet zone; the code inside is
+   10u square so modules stay ≥3px at the smallest logical width. */
+.nc-qr {
+  flex: none;
+  line-height: 0;
+  background: #ffffff;
+  border-radius: calc(var(--u) * 1.1);
+  padding: calc(var(--u) * 1.1);
+}
+.nc-qr-svg {
+  display: block;
+  inline-size: calc(var(--u) * 10);
+  block-size: calc(var(--u) * 10);
+}
 .nc-hide-deck .nc-deck,
 .nc-hide-kicker .nc-kicker,
 .nc-hide-authors .nc-authors {

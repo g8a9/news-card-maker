@@ -2,6 +2,10 @@
 
 All notable changes to this project are listed here, newest first.
 
+## Unreleased
+
+- E2: QR code. A **QR code** switch in the Content section puts a scannable QR plate (generated locally with `uqr`, no service involved) at the end of the card's meta line, encoding the full article URL on a white rounded plate so it scans on any theme. Off by default; exports verified to scan at 1× and 2×. Docs/decisions/0013.
+
 ## 1.0.0 — 2026-12-11
 
 - M8: brand intelligence. Header logo extraction with inert inline-SVG serialisation; full logo analysis (background, dominant colours, monochrome/photo detection) with sequential validation; web-app manifest fetching merged into brand colours and logo candidates; featured-image palette feeding accent swatches and a real Image theme; BBC branded-image URL repair; and the full 35-outlet registry, every logo and feed verified with `registry:check --local`. The Washington Post is not in the registry yet (its server resets connections from here, so no logo could be verified). Docs/decisions/0009.

@@ -1196,7 +1196,7 @@ General rule: every milestone ends with green lint, typecheck and tests, a succe
 *Postponed on 2026-11-25 (ADR 0007). Each extra is a GitHub issue in the [`v1.1` milestone](https://github.com/g8a9/news-card-maker/milestone/2).*
 
 - **E1** The Hero, Browser and Strip templates. Issue [#5](https://github.com/g8a9/news-card-maker/issues/5).
-- **E2** QR code linking to the article (`uqr`, SVG, on a white rounded plate with a quiet zone, so it scans on any theme). Issue [#6](https://github.com/g8a9/news-card-maker/issues/6).
+- **E2** QR code linking to the article (`uqr`, SVG, on a white rounded plate with a quiet zone, so it scans on any theme). Issue [#6](https://github.com/g8a9/news-card-maker/issues/6). *Done 2026-12-11 (ADR 0013): generated locally with uqr (no service), single-path inline SVG on a white plate at the end of the meta line, **QR code** toggle in Content (off by default); exports verified decodable at 1× and 2× in e2e (jsQR, test-only).*
 - **E3** Headline highlighting: `==text==` in the headline field renders a marker-style `<mark>` in the accent colour, plus a "Highlight selection" button. Issue [#7](https://github.com/g8a9/news-card-maker/issues/7).
 - **E4** **Copy citation:** Plain, Markdown, APA 7, MLA 9, Chicago, and BibTeX `@online{…, urldate=}`. Also **Copy alt text** ("News headline from {Outlet}: “{Headline}” ({date})"), useful because slide tools support alt text. Issue [#8](https://github.com/g8a9/news-card-maker/issues/8).
 - **E5** Image filters: greyscale, and a duotone in the brand colour (pre-baked on a canvas). Greyscale and Dim already exist; the duotone is left. Issue [#9](https://github.com/g8a9/news-card-maker/issues/9).

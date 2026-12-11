@@ -166,6 +166,13 @@ export const SECTIONS: Section[] = [
         ],
       },
       {
+        id: 'qr',
+        label: 'QR code',
+        type: 'toggle',
+        path: 'style.show.qr',
+        help: 'A scannable QR code linking to the article, on a white plate.',
+      },
+      {
         id: 'dateFormat',
         label: 'Date format',
         type: 'select',

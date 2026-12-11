@@ -5,6 +5,7 @@ import type { ArticleModel } from '../core/types.ts';
 import { effective } from '../core/types.ts';
 import type { CardContent } from './content.ts';
 import { h, isSafeUrl } from './h.ts';
+import { qrSvg } from './qr.ts';
 import type { CardStyle } from './style.ts';
 
 /** Pre-computed assets (baked image, recoloured logo, frame backdrop): the renderer itself is sync. */
@@ -38,7 +39,7 @@ export function buildParts(
     kicker: content.kicker ? kicker(content.kicker) : null,
     headline: h('h1', { class: 'nc-headline' }, content.title),
     deck: content.description ? h('p', { class: 'nc-deck' }, content.description) : null,
-    meta: meta(content),
+    meta: meta(article, style, content),
     media: media(article, style, assets),
   };
 }
@@ -88,11 +89,14 @@ function masthead(
   return h('div', { class: 'nc-masthead' }, ...children);
 }
 
-function meta(content: CardContent): HTMLElement | null {
+function meta(article: ArticleModel, style: CardStyle, content: CardContent): HTMLElement | null {
   const first = [content.date, content.extra, content.updated, content.accessed].filter(
     (x): x is string => !!x,
   );
-  if (first.length === 0 && !content.authors && !content.url) return null;
+  // The QR plate encodes the full citation URL (not the ellipsised display text), on white so it
+  // scans on any theme; it is decorative for assistive tech, which already has the URL in text.
+  const qr = style.show.qr ? qrSvg(article.citeUrl) : null;
+  if (first.length === 0 && !content.authors && !content.url && !qr) return null;
 
   const start = h('span', { class: 'nc-meta-start' });
   const pieces: Array<string | HTMLElement> = [...first];
@@ -102,11 +106,15 @@ function meta(content: CardContent): HTMLElement | null {
     start.append(typeof piece === 'string' ? document.createTextNode(piece) : piece);
   });
 
+  const end: HTMLElement[] = [];
+  if (content.url) end.push(h('span', { class: 'nc-meta-url' }, content.url));
+  if (qr) end.push(h('span', { class: 'nc-qr', 'aria-hidden': 'true' }, qr));
+
   return h(
     'footer',
     { class: 'nc-meta' },
     pieces.length > 0 ? start : null,
-    content.url ? h('span', { class: 'nc-meta-url' }, content.url) : null,
+    end.length > 0 ? h('span', { class: 'nc-meta-end' }, ...end) : null,
   );
 }
 
