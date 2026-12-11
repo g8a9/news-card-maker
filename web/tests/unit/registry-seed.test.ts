@@ -8,8 +8,8 @@ import { OUTLETS, styleForNewCard } from '../../src/state/defaults.ts';
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 describe('outlets.json', () => {
-  it('has the ten outlets of the MVP seed', () => {
-    expect(OUTLETS.length).toBeGreaterThanOrEqual(10);
+  it('has the full v1.0 registry (PLAN.md §6.1, M8)', () => {
+    expect(OUTLETS.length).toBeGreaterThanOrEqual(35);
   });
 
   it('uses unique ids and claims each domain once', () => {
@@ -46,7 +46,17 @@ describe('outlets.json', () => {
 
   it('marks the outlets that block automated readers', () => {
     const blocked = OUTLETS.filter((o) => o.fetch === 'blocked').map((o) => o.id);
-    expect(blocked).toEqual(expect.arrayContaining(['economist', 'nyt', 'ft']));
+    expect(blocked).toEqual(expect.arrayContaining(['economist', 'nyt', 'ft', 'wsj', 'le-monde']));
+    // A blocked outlet needs a feed to fall back on (M9): the registry check enforces it too.
+    for (const o of OUTLETS.filter((x) => x.fetch === 'blocked'))
+      expect(o.feeds?.length, o.id).toBeGreaterThan(0);
+  });
+
+  it('repairs BBC branded image URLs', () => {
+    const bbc = OUTLETS.find((o) => o.id === 'bbc');
+    expect(bbc?.imageRewrites).toEqual([
+      { pattern: '/ace/branded_news/', replace: '/ace/standard/' },
+    ]);
   });
 
   it('matches the hosts people paste', () => {
@@ -65,6 +75,30 @@ describe('outlets.json', () => {
       ['www.reddit.com', 'reddit'],
       ['old.reddit.com', 'reddit'],
       ['redd.it', 'reddit'],
+      ['www.wsj.com', 'wsj'],
+      ['www.bloomberg.com', 'bloomberg'],
+      ['www.reuters.com', 'reuters'],
+      ['apnews.com', 'associated-press'],
+      ['www.aljazeera.com', 'al-jazeera'],
+      ['www.theatlantic.com', 'atlantic'],
+      ['www.newyorker.com', 'new-yorker'],
+      ['www.wired.com', 'wired'],
+      ['arstechnica.com', 'ars-technica'],
+      ['techcrunch.com', 'techcrunch'],
+      ['www.technologyreview.com', 'mit-technology-review'],
+      ['www.nature.com', 'nature'],
+      ['www.science.org', 'science'],
+      ['www.politico.com', 'politico'],
+      ['www.axios.com', 'axios'],
+      ['www.npr.org', 'npr'],
+      ['www.cnn.com', 'cnn'],
+      ['www.lemonde.fr', 'le-monde'],
+      ['elpais.com', 'el-pais'],
+      ['www.spiegel.de', 'spiegel'],
+      ['www.repubblica.it', 'repubblica'],
+      ['www.ilsole24ore.com', 'il-sole-24-ore'],
+      ['www.ansa.it', 'ansa'],
+      ['www.sueddeutsche.de', 'sueddeutsche'],
     ] as const) {
       expect(findOutlet(OUTLETS, host)?.id, host).toBe(id);
     }

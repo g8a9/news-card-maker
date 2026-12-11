@@ -1,7 +1,8 @@
-// Logo treatments (PLAN.md §6.4). Recolouring happens on a canvas and exports a PNG data URL, so it
-// works the same for raster and SVG logos and survives export (no CSS mask-image).
-import type { LoadedLogo } from '../core/types.ts';
+// Logo treatments (PLAN.md §6.4) and analysis (§6.3). Recolouring happens on a canvas and exports
+// a PNG data URL, so it works the same for raster and SVG logos and survives export (no CSS mask-image).
+import type { LoadedLogo, LogoAnalysis } from '../core/types.ts';
 import type { CardStyle, ThemeId } from '../render/style.ts';
+import { clusterColors, type Rgb, rgbToHex } from './palette.ts';
 
 export interface LogoStats {
   /** All four corners are opaque and alike: an app-icon style logo with its own background. */
@@ -73,6 +74,115 @@ export function logoStats(src: string): Promise<LogoStats | null> {
       }
     })();
     stats.set(src, cached);
+  }
+  return cached;
+}
+
+// ---- Full analysis (§6.3) ---------------------------------------------------------------------
+
+/** RGB distance under which two colours count as alike (roughly ΔE < 5, §6.3 corner test). */
+const ALIKE = 12;
+
+const rgbDist = (a: Rgb, b: Rgb): number =>
+  Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
+
+/** Analyses raw RGBA pixels. Pure, so tests can feed synthetic rasters. */
+export function analysePixels(
+  data: ArrayLike<number>,
+  width: number,
+  height: number,
+): LogoAnalysis {
+  const aspect = width / Math.max(1, height);
+  const total = Math.max(1, width * height);
+  const at = (x: number, y: number): { rgb: Rgb; a: number } => {
+    const i = (y * width + x) * 4;
+    return {
+      rgb: [data[i] as number, data[i + 1] as number, data[i + 2] as number],
+      a: data[i + 3] as number,
+    };
+  };
+
+  const corners = [at(0, 0), at(width - 1, 0), at(0, height - 1), at(width - 1, height - 1)];
+  const cornerRgb = corners.map((c) => c.rgb);
+  const bgRgb: Rgb | undefined =
+    corners.every((c) => c.a > 250) &&
+    cornerRgb.every((c) => rgbDist(c, cornerRgb[0] as Rgb) < ALIKE)
+      ? [
+          cornerRgb.reduce((s, c) => s + c[0], 0) / 4,
+          cornerRgb.reduce((s, c) => s + c[1], 0) / 4,
+          cornerRgb.reduce((s, c) => s + c[2], 0) / 4,
+        ]
+      : undefined;
+  const bgColor = bgRgb ? rgbToHex(bgRgb) : undefined;
+
+  let fgCount = 0;
+  let lumSum = 0;
+  const samples: Rgb[] = [];
+  const buckets = new Map<number, number>();
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = at(x, y);
+      if (p.a <= 128) continue;
+      fgCount++;
+      const rgb = p.rgb;
+      lumSum += luminance(rgb[0], rgb[1], rgb[2]);
+      const key = ((rgb[0] >> 4) << 8) | ((rgb[1] >> 4) << 4) | (rgb[2] >> 4);
+      buckets.set(key, (buckets.get(key) ?? 0) + 1);
+      if (!bgRgb || rgbDist(rgb, bgRgb) >= ALIKE) samples.push(rgb);
+    }
+  }
+
+  const clusters = clusterColors(samples, 8);
+  let entropy = 0;
+  for (const count of buckets.values()) {
+    const p = count / Math.max(1, fgCount);
+    entropy -= p * Math.log2(p);
+  }
+  return {
+    aspect,
+    alphaCoverage: fgCount / total,
+    bgColor,
+    colors: clusters.slice(0, 3).map((c) => c.color),
+    isMonochrome: clusters.length > 0 && (clusters[0]?.share ?? 0) >= 0.9,
+    fgLuminance: fgCount ? lumSum / fgCount : 0,
+    entropy,
+    clusters: clusters.filter((c) => c.share >= 0.03).length,
+  };
+}
+
+/** A photo mistaken for a logo: many significant colours and high entropy (§6.3 rejection). */
+export function logoLooksLikePhoto(analysis: LogoAnalysis): boolean {
+  return (analysis.clusters ?? 0) > 6 && (analysis.entropy ?? 0) > 5.5;
+}
+
+const analyses = new Map<string, Promise<LogoAnalysis | null>>();
+
+/** Full logo analysis on a ≤256 px canvas. Null when the canvas is tainted or undecodable:
+ *  the logo then counts as valid with unknown colours (§6.3). */
+export function analyseLogo(src: string): Promise<LogoAnalysis | null> {
+  let cached = analyses.get(src);
+  if (!cached) {
+    cached = (async () => {
+      try {
+        const img = await loadImage(src);
+        const naturalW = img.naturalWidth || 1;
+        const naturalH = img.naturalHeight || 1;
+        const scale = Math.min(1, 256 / naturalW, 256 / naturalH);
+        const w = Math.max(1, Math.round(naturalW * scale));
+        const h = Math.max(1, Math.round(naturalH * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return null;
+        ctx.drawImage(img, 0, 0, w, h);
+        const { data } = ctx.getImageData(0, 0, w, h);
+        return analysePixels(data, w, h);
+      } catch {
+        return null;
+      }
+    })();
+    analyses.set(src, cached);
   }
   return cached;
 }

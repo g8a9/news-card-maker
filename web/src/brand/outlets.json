@@ -73,7 +73,13 @@
     },
     "feeds": ["https://feeds.bbci.co.uk/news/rss.xml"],
     "fetch": "ok",
-    "verified": "2026-11-07"
+    "verified": "2026-11-07",
+    "imageRewrites": [
+      {
+        "pattern": "/ace/branded_news/",
+        "replace": "/ace/standard/"
+      }
+    ]
   },
   {
     "id": "ft",
@@ -200,7 +206,10 @@
     "id": "reddit",
     "name": "Reddit",
     "domains": ["reddit.com", "redd.it"],
-    "colors": { "brand": "#FF4500", "paper": null },
+    "colors": {
+      "brand": "#FF4500",
+      "paper": null
+    },
     "logo": {
       "icon": {
         "url": "https://www.redditstatic.com/shreddit/assets/favicon/192x192.png",
@@ -208,10 +217,429 @@
         "onLight": "original"
       }
     },
-    "fonts": { "headline": "sans" },
+    "fonts": {
+      "headline": "sans"
+    },
     "feeds": [],
-    "defaults": { "show": ["kicker", "authors"] },
+    "defaults": {
+      "show": ["kicker", "authors"]
+    },
     "fetch": "ok",
     "verified": "2026-11-25"
+  },
+  {
+    "id": "wsj",
+    "name": "The Wall Street Journal",
+    "domains": ["wsj.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://www.wsj.com/apple-touch-icon.png"
+      }
+    },
+    "feeds": ["https://feeds.content.dowjones.io/public/rss/RSSWorldNews"],
+    "fetch": "blocked",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "bloomberg",
+    "name": "Bloomberg",
+    "domains": ["bloomberg.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://www.bloomberg.com/logo-bloomberg.svg"
+      }
+    },
+    "feeds": ["https://feeds.bloomberg.com/markets/news.rss"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "reuters",
+    "name": "Reuters",
+    "domains": ["reuters.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://www.reuters.com/apple-touch-icon.png"
+      }
+    },
+    "feeds": [],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "associated-press",
+    "name": "Associated Press",
+    "domains": ["apnews.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://apnews.com/apple-touch-icon.png"
+      }
+    },
+    "feeds": [],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "al-jazeera",
+    "name": "Al Jazeera",
+    "domains": ["aljazeera.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://www.aljazeera.com/images/logo_aje.png"
+      }
+    },
+    "feeds": ["https://www.aljazeera.com/xml/rss/all.xml"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "atlantic",
+    "name": "The Atlantic",
+    "domains": ["theatlantic.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://cdn.theatlantic.com/assets/media/files/atlantic-logo--224x224.png"
+      }
+    },
+    "feeds": ["https://www.theatlantic.com/feed/all/"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "new-yorker",
+    "name": "The New Yorker",
+    "domains": ["newyorker.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://www.newyorker.com/verso/static/thenewyorker-us/assets/logo-inverted.svg"
+      }
+    },
+    "feeds": ["https://www.newyorker.com/feed/rss"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "wired",
+    "name": "Wired",
+    "domains": ["wired.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://www.wired.com/verso/static/wired-us/assets/favicon.ico"
+      }
+    },
+    "feeds": ["https://www.wired.com/feed/rss"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "ars-technica",
+    "name": "Ars Technica",
+    "domains": ["arstechnica.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://cdn.arstechnica.net/wp-content/uploads/2016/10/cropped-ars-logo-512_480.png"
+      }
+    },
+    "feeds": ["https://feeds.arstechnica.com/arstechnica/index"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "techcrunch",
+    "name": "TechCrunch",
+    "domains": ["techcrunch.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://techcrunch.com/wp-content/uploads/2018/04/tc-logo-2018-square-reverse2x.png?resize=1200,1200"
+      }
+    },
+    "feeds": ["https://techcrunch.com/feed/"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "mit-technology-review",
+    "name": "MIT Technology Review",
+    "domains": ["technologyreview.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://www.technologyreview.com/static/media/favicon.1cfcdb44759a0f93ddf5feb5405dd4cc.ico"
+      }
+    },
+    "feeds": [],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "nature",
+    "name": "Nature",
+    "domains": ["nature.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://media.springernature.com/full/nature-cms/uploads/product/nature/header-86f1267ea01eccd46b530284be10585e.svg"
+      }
+    },
+    "feeds": ["https://www.nature.com/nature.rss"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "science",
+    "name": "Science",
+    "domains": ["science.org"],
+    "colors": {
+      "brand": "#3539F6",
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://www.science.org/pb-assets/images/styleguide/logo-dark-1672180581427.svg"
+      }
+    },
+    "feeds": [],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "politico",
+    "name": "Politico",
+    "domains": ["politico.com"],
+    "colors": {
+      "brand": "#D71920",
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://www.politico.com/favicon.svg?v=2"
+      }
+    },
+    "feeds": ["https://www.politico.com/rss/politicopicks.xml"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "axios",
+    "name": "Axios",
+    "domains": ["axios.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://assets.axios.com/203e9f932cc97836ac2ff4c6c982676c.png"
+      }
+    },
+    "feeds": [],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "npr",
+    "name": "NPR",
+    "domains": ["npr.org"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://prod-eks-static-assets.npr.org/chrome_svg/npr-logo-2025.svg"
+      }
+    },
+    "feeds": [
+      "https://feeds.npr.org/1002/rss.xml",
+      "https://feeds.npr.org/1001/rss.xml",
+      "https://feeds.npr.org/1039/rss.xml",
+      "https://feeds.npr.org/3/rss.xml",
+      "https://feeds.npr.org/2/rss.xml",
+      "https://feeds.npr.org/35/rss.xml"
+    ],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "cnn",
+    "name": "CNN",
+    "domains": ["cnn.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://media.cnn.com/api/v1/images/stellar/prod/cnnlogo.png?q=w_60,h_61"
+      }
+    },
+    "feeds": [],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "le-monde",
+    "name": "Le Monde",
+    "domains": ["lemonde.fr"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://www.lemonde.fr/bucket/resources/front/static/img/logos/pwa-192.png"
+      }
+    },
+    "feeds": ["https://www.lemonde.fr/rss/une.xml"],
+    "fetch": "blocked",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "el-pais",
+    "name": "El País",
+    "domains": ["elpais.com"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://static.elpais.com/dist/resources/images/logos/primary/el-pais-50.svg"
+      }
+    },
+    "feeds": ["https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "spiegel",
+    "name": "DER SPIEGEL",
+    "domains": ["spiegel.de"],
+    "colors": {
+      "brand": "#E64415",
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://cdn.prod.www.spiegel.de/public/spon/images/logos/der-spiegel-h60.png"
+      }
+    },
+    "feeds": ["https://www.spiegel.de/schlagzeilen/index.rss"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "repubblica",
+    "name": "la Repubblica",
+    "domains": ["repubblica.it"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://www.repstatic.it/cless/main/common/component/header-footer/2020-v1/img/logo-repubblica-50.svg"
+      }
+    },
+    "feeds": ["https://www.repubblica.it/rss/homepage/rss2.0.xml"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "il-sole-24-ore",
+    "name": "Il Sole 24 ORE",
+    "domains": ["ilsole24ore.com"],
+    "colors": {
+      "brand": "#003C7F",
+      "paper": "#F5E5D5"
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://www.ilsole24ore.com/static/img/ilsole24ore-2026.svg"
+      }
+    },
+    "feeds": ["https://www.ilsole24ore.com/rss/homepage.xml"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "ansa",
+    "name": "ANSA",
+    "domains": ["ansa.it"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "wordmark": {
+        "url": "https://www.ansa.it/sito/img/logo_ansa_210x54.png"
+      }
+    },
+    "feeds": ["https://www.ansa.it/sito/ansait_rss.xml"],
+    "fetch": "ok",
+    "verified": "2026-12-11"
+  },
+  {
+    "id": "sueddeutsche",
+    "name": "Süddeutsche Zeitung",
+    "domains": ["sueddeutsche.de"],
+    "colors": {
+      "brand": null,
+      "paper": null
+    },
+    "logo": {
+      "icon": {
+        "url": "https://www.sueddeutsche.de/szde-assets/img/apple-touch-icon.png"
+      }
+    },
+    "feeds": [],
+    "fetch": "ok",
+    "verified": "2026-12-11"
   }
 ]

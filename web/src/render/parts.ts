@@ -10,6 +10,8 @@ import type { CardStyle } from './style.ts';
 /** Pre-computed assets (baked image, recoloured logo, frame backdrop): the renderer itself is sync. */
 export interface RenderAssets {
   imageSrc?: string | null;
+  /** Featured-image palette for the Image theme, computed when the loaded image has none. */
+  imagePalette?: string[];
   logoSrc?: string | null;
   /** The logo has its own opaque background (app-icon style): round its corners. */
   logoOpaque?: boolean;

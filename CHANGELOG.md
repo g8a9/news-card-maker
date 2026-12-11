@@ -2,6 +2,10 @@
 
 All notable changes to this project are listed here, newest first.
 
+## Unreleased
+
+- M8: brand intelligence. Header logo extraction with inert inline-SVG serialisation; full logo analysis (background, dominant colours, monochrome/photo detection) with sequential validation; web-app manifest fetching merged into brand colours and logo candidates; featured-image palette feeding accent swatches and a real Image theme; BBC branded-image URL repair; and the full 35-outlet registry, every logo and feed verified with `registry:check --local`. The Washington Post is not in the registry yet (its server resets connections from here, so no logo could be verified). Docs/decisions/0009.
+
 ## 0.2.0
 
 - Reddit link cards: post, comment and share links become a card (title, subreddit, author, Reddit logo) from Reddit's embed endpoint through the proxy, and Reddit's bot-check page is recognised as blocked. `redd.it` short links ask for the full address. The post's text and date aren't included yet, and cards read from a Reddit page say to check them; docs/decisions/0008.

@@ -46,6 +46,7 @@ if (!proxyUrl) {
 // The extractor expects a DOMParser (entity decoding) and gets jsdom's parser for pages.
 const sharedWindow = new JSDOM('').window;
 (globalThis as { DOMParser?: unknown }).DOMParser = sharedWindow.DOMParser;
+(globalThis as { XMLSerializer?: unknown }).XMLSerializer = sharedWindow.XMLSerializer;
 const parseHtml = (html: string): Document =>
   new JSDOM(html).window.document as unknown as Document;
 

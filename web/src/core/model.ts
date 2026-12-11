@@ -107,6 +107,7 @@ export function buildModel(e: Extraction, o: BuildOptions): ArticleModel {
       color: brandColor,
       paper: o.outlet?.colors?.paper ?? undefined,
       palette: e.colors.map((c) => c.value),
+      colors: e.colors,
     },
     lang: e.lang,
     dir: e.dir ?? 'ltr',

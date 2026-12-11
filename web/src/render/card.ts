@@ -117,6 +117,7 @@ export function renderCard(input: RenderInput): RenderedCard {
   const tokens = buildTheme(style.theme, {
     brand: style.accent ?? article.brand.color ?? null,
     paper: article.brand.paper ?? null,
+    imagePalette: assets.imagePalette ?? article.fields.image.value?.palette,
   });
   const headlineFont = resolveHeadlineFont(style, style.theme, outlet);
   const bodyFont = style.fonts.body;

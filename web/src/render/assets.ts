@@ -3,6 +3,7 @@
 // exported PNG never depends on CSS filters or masks.
 import { bakeImage, blurredBackdrop } from '../brand/imagefx.ts';
 import { chooseTreatment, isSvgLogo, logoStats, recolorLogo } from '../brand/logo.ts';
+import { imageClusters } from '../brand/palette.ts';
 import { buildTheme } from '../brand/theme.ts';
 import type { Outlet } from '../core/registry.ts';
 import { type ArticleModel, effective } from '../core/types.ts';
@@ -17,9 +18,15 @@ export async function prepareAssets(
   const assets: RenderAssets = {};
   const image = effective(article.fields.image);
   const logo = effective(article.fields.logo);
+  let imagePalette = image?.palette;
+  if (style.theme === 'image' && image && !imagePalette) {
+    imagePalette = (await imageClusters(image.objectUrl)).map((c) => c.color);
+  }
+  if (imagePalette) assets.imagePalette = imagePalette;
   const tokens = buildTheme(style.theme, {
     brand: style.accent ?? article.brand.color ?? null,
     paper: article.brand.paper ?? null,
+    imagePalette,
   });
 
   if (image && style.show.image && style.template !== 'headline') {

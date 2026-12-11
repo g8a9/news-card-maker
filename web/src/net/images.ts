@@ -1,5 +1,8 @@
 // Loading images and logos through the proxy (PLAN.md §6.3). The result is a same-origin blob, so
 // there is no canvas taint and exports stay clean: fetch → blob → object URL → img.decode().
+// Serialised inline-SVG header logos arrive as data URLs and bypass the proxy (they are already
+// inert markup produced by the extractor, capped at 100 KB there).
+import { analyseLogo, logoLooksLikePhoto } from '../brand/logo.ts';
 import type { ImageRef, LoadedImage, LoadedLogo, LogoAnalysis, LogoRef } from '../core/types.ts';
 import { type FetchOptions, fetchBlob } from './proxy.ts';
 
@@ -52,7 +55,9 @@ async function loadBlob(
   url: string,
   options: ImageLoadOptions,
 ): Promise<{ blob: Blob; objectUrl: string } & ImageDimensions> {
-  const blob = await fetchBlob(proxy, url, options);
+  const blob = url.startsWith('data:')
+    ? await (options.fetchImpl ?? fetch)(url).then((r) => r.blob())
+    : await fetchBlob(proxy, url, options);
   const objectUrl = URL.createObjectURL(blob);
   try {
     const size = await (options.decode ?? decodeInBrowser)(blob, objectUrl);
@@ -88,6 +93,12 @@ export async function loadLogo(
     URL.revokeObjectURL(objectUrl);
     throw new Error('Logo is too small or the wrong shape');
   }
+  // Full analysis (§6.3) when the canvas allows it; a photo-like candidate is rejected.
+  const analysed = await analyseLogo(objectUrl);
+  if (analysed && logoLooksLikePhoto(analysed)) {
+    URL.revokeObjectURL(objectUrl);
+    throw new Error('Logo looks like a photo');
+  }
   // The real shape decides: a wide logo is a wordmark, a squarish one an icon. Favicons stay favicons.
   const kind: LogoRef['kind'] =
     ref.kind === 'favicon' || ref.kind === 'monogram'
@@ -95,7 +106,7 @@ export async function loadLogo(
       : aspect >= 1.8
         ? 'wordmark'
         : 'icon';
-  const analysis: LogoAnalysis = { aspect };
+  const analysis: LogoAnalysis = analysed ?? { aspect };
   return { ref: { ...ref, kind, width, height }, objectUrl, width, height, analysis };
 }
 

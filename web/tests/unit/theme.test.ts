@@ -158,3 +158,42 @@ describe('colour helpers', () => {
     expect(contrast(c, '#FFFFFF')).toBeGreaterThan(contrast('#2A6FDB', '#FFFFFF'));
   });
 });
+
+describe('image theme from a featured-image palette (§6.6, M8)', () => {
+  const palettes = [
+    ['#101418', '#243447', '#E64415', '#F5E5D5'],
+    ['#FFFFFF'],
+    ['#FF0000'],
+    ['#000000', '#FFFFFF'],
+    ['#7F7F7F', '#00FFFF', '#FFFF00'],
+    ['#F5E5D5'],
+  ];
+
+  it('keeps every token at 4.5 contrast on its own background', () => {
+    for (const imagePalette of palettes) {
+      const t = buildTheme('image', { imagePalette });
+      for (const token of [t.ink, t.muted, t.accent]) {
+        expect(contrast(token, t.bg), `${imagePalette.join(',')} → ${t.bg}`).toBeGreaterThanOrEqual(
+          MIN_CONTRAST,
+        );
+      }
+      expect(t.ink).toBe('#F7F7F8');
+    }
+  });
+
+  it('derives the accent from the most vibrant cluster', () => {
+    const t = buildTheme('image', {
+      imagePalette: ['#101418', '#243447', '#E64415', '#F5E5D5'],
+    });
+    expect(t.bg).not.toBe('#121214');
+    expect(contrast(t.accent, t.bg)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+  });
+
+  it('falls back to the dark tokens with no palette', () => {
+    expect(buildTheme('image', {})).toEqual(buildTheme('dark', {}));
+    expect(buildTheme('image', { imagePalette: [] })).toEqual(buildTheme('dark', {}));
+    expect(buildTheme('image', { brand: '#FF6600' })).toEqual(
+      buildTheme('dark', { brand: '#FF6600' }),
+    );
+  });
+});

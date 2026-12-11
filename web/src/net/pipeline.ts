@@ -1,10 +1,13 @@
-// resolve(url): the orchestration of PLAN.md §3.2 for Phase 1 (direct path, the Hacker News and
-// Reddit adapters, and the user-driven paths). Progressive: the card gets its text first ("content"), then images and
-// logos are loaded and validated, each step emitting an update ("image", "logo"), then "done".
-// Feed and Wayback fallbacks arrive in Phase 2; blocked pages end in the blocked state for now.
+// resolve(url): the orchestration of PLAN.md §3.2 (direct path, the Hacker News and Reddit
+// adapters, and the user-driven paths; feed and Wayback fallbacks arrive with M9). Progressive:
+// the card gets its text first ("content"), then the manifest, images and logos enrich it
+// (M8, §3.2 step 7), each step emitting an update ("image", "logo"), then "done".
+import { imageClusters, vibrantColor } from '../brand/palette.ts';
 import { assessPage, type Verdict } from '../core/blocked.ts';
 import { decodeBytes } from '../core/charset.ts';
+import { isNeutralColor, normalizeColor } from '../core/color.ts';
 import { extract } from '../core/extract/index.ts';
+import { rank } from '../core/extract/rank.ts';
 import { type ManualInput, manualExtraction } from '../core/manual.ts';
 import { buildModel } from '../core/model.ts';
 import { findOutlet, findOutletById, type Outlet } from '../core/registry.ts';
@@ -33,6 +36,7 @@ import {
   redditOembedUrl,
 } from './adapters/reddit.ts';
 import { type ImageLoadOptions, loadImage, loadLogo } from './images.ts';
+import { fetchManifest, type ManifestInfo } from './manifest.ts';
 import { fetchText, ProxyRequestError, type TextResult, withRetry } from './proxy.ts';
 
 export type PipelineStage = 'content' | 'image' | 'logo' | 'done';
@@ -58,6 +62,8 @@ export interface PipelineOptions {
   now?: number;
   /** Wait before the single retry after a transient proxy failure (default 1000 ms). */
   retryDelayMs?: number;
+  /** Offer Google's favicon service as a last-resort logo (default false, §6.2 privacy). */
+  googleFavicon?: boolean;
 }
 
 export type PipelineErrorCode =
@@ -201,7 +207,13 @@ export async function resolveFromHtml(
 ): Promise<ArticleModel> {
   const outlet = findOutlet(options.outlets ?? [], hostOf(pageUrl));
   const doc = (options.parseHtml ?? defaultParse)(html);
-  const extraction = extract(doc, { pageUrl, inputUrl: pageUrl, outlet, now: options.now });
+  const extraction = extract(doc, {
+    pageUrl,
+    inputUrl: pageUrl,
+    outlet,
+    now: options.now,
+    googleFavicon: options.googleFavicon,
+  });
   const verdict = assessPage(
     {
       upstreamStatus: 200,
@@ -222,7 +234,7 @@ export async function resolveFromHtml(
     // Reddit pages have no handling of their own yet, so the card says to check it.
     partialNote: isReddit(pageUrl) ? REDDIT_PAGE_NOTE : undefined,
   });
-  return finish(model, options);
+  return finish(model, options, extraction.links.manifest);
 }
 
 /** Build a card from fields typed by hand (manual mode). The outlet's logo and colour still load. */
@@ -260,7 +272,13 @@ async function fromFetched(
 ): Promise<ArticleModel> {
   const decoded = decodeBytes(text.bytes, text.upstreamContentType);
   const doc = (options.parseHtml ?? defaultParse)(decoded.text);
-  const extraction = extract(doc, { pageUrl: text.finalUrl, inputUrl, outlet, now: options.now });
+  const extraction = extract(doc, {
+    pageUrl: text.finalUrl,
+    inputUrl,
+    outlet,
+    now: options.now,
+    googleFavicon: options.googleFavicon,
+  });
   const verdict: Verdict = assessPage(
     {
       upstreamStatus: text.upstreamStatus,
@@ -280,7 +298,7 @@ async function fromFetched(
     outlet,
     verdict,
   });
-  return finish(model, options);
+  return finish(model, options, extraction.links.manifest);
 }
 
 async function resolveHackerNews(
@@ -317,8 +335,14 @@ async function resolveHackerNews(
   return finish(model, options);
 }
 
-/** Emit "content", then load images and logos (unless disabled), then "done". */
-async function finish(model: ArticleModel, options: PipelineOptions): Promise<ArticleModel> {
+/** Emit "content", then enrich (unless disabled): the manifest merges brand colours and a logo
+ *  candidate (§6.5), images and logos load and validate, and the featured image's palette lands
+ *  on the model for the Image theme and accent swatches. Then "done". */
+async function finish(
+  model: ArticleModel,
+  options: PipelineOptions,
+  manifestUrl?: string,
+): Promise<ArticleModel> {
   const emit = (stage: PipelineStage, m: ArticleModel) => options.onEvent?.({ stage, model: m });
   emit('content', model);
   if (options.enrich === false || model.status === 'blocked') {
@@ -338,13 +362,130 @@ async function finish(model: ArticleModel, options: PipelineOptions): Promise<Ar
     current = { ...current, fields: { ...current.fields, image: field } };
     emit('image', current);
   });
-  const logos = enrichLogos(current.logoCandidates, options.proxyUrl, loadOptions, (field) => {
-    current = { ...current, fields: { ...current.fields, logo: field } };
+
+  // The manifest runs first so its logo candidate competes in validation (§6.2, §6.5).
+  const manifest = (async () => {
+    if (!manifestUrl) return;
+    const info = await fetchManifest(options.proxyUrl, manifestUrl, loadOptions);
+    if (!info) return;
+    current = mergeManifest(current, info);
     emit('logo', current);
-  });
+  })();
+
+  const logos = (async () => {
+    await manifest;
+    await enrichLogos(current.logoCandidates, options.proxyUrl, loadOptions, (field) => {
+      current = { ...current, fields: { ...current.fields, logo: field } };
+      emit('logo', current);
+    });
+    // Last brand-colour resort before the image palette: the loaded logo's dominant colour (§6.5).
+    const logo = current.fields.logo.value;
+    const dominant = logo?.analysis?.colors?.find((c) => !isNeutralColor(c));
+    if (!current.brand.color && dominant && normalizeColor(dominant)) {
+      current = {
+        ...current,
+        brand: {
+          ...current.brand,
+          color: dominant,
+          palette: [...new Set([dominant, ...current.brand.palette])],
+          colors: [
+            ...rank(
+              [
+                ...(current.brand.colors ?? []),
+                { value: dominant, source: 'heuristic' as const, score: 0.6, note: 'logo' },
+              ],
+              { key: (c) => c, limit: 8 },
+            ),
+          ],
+        },
+      };
+      emit('logo', current);
+    }
+  })();
+
   await Promise.all([images, logos]);
+
+  // The featured image's palette (§6.6): feeds the Image theme and the accent swatches, and is
+  // the weakest brand-colour candidate (0.3) when nothing else produced a colour.
+  const chosen = current.fields.image.value;
+  if (chosen && !chosen.palette) {
+    const clusters = await imageClusters(chosen.objectUrl);
+    if (clusters.length > 0) {
+      const palette = clusters.map((c) => c.color);
+      const vibrant = vibrantColor(clusters);
+      const withPalette: LoadedImage = { ...chosen, palette };
+      const brand = {
+        ...current.brand,
+        palette: [...new Set([...current.brand.palette, ...palette])],
+        color: current.brand.color ?? (vibrant && !isNeutralColor(vibrant) ? vibrant : undefined),
+      };
+      current = {
+        ...current,
+        brand,
+        fields: {
+          ...current.fields,
+          image: {
+            value: withPalette,
+            options: current.fields.image.options.map((o) =>
+              o.value === chosen ? { ...o, value: withPalette } : o,
+            ),
+          },
+        },
+      };
+    }
+  }
   emit('done', current);
   return current;
+}
+
+/** Merges manifest data into the model (§6.5): theme_color at 0.8, background_color at 0.5 as a
+ *  paper hint when neutral, and the largest `purpose: any` icon ≥192 px as a logo candidate. */
+function mergeManifest(model: ArticleModel, info: ManifestInfo): ArticleModel {
+  const colourCandidates: Candidate<string>[] = [...(model.brand.colors ?? [])];
+  const theme = info.themeColor ? normalizeColor(info.themeColor) : null;
+  const background = info.backgroundColor ? normalizeColor(info.backgroundColor) : null;
+  if (theme)
+    colourCandidates.push({ value: theme, source: 'manifest', score: 0.8, note: 'theme_color' });
+  if (background)
+    colourCandidates.push({
+      value: background,
+      source: 'manifest',
+      score: 0.5,
+      note: 'background_color',
+    });
+  const colors = rank(colourCandidates, { key: (c) => c, limit: 8 });
+  const brand = {
+    ...model.brand,
+    colors,
+    palette: colors.map((c) => c.value),
+    color: colors.find((c) => !isNeutralColor(c.value))?.value ?? model.brand.color,
+    paper: model.brand.paper ?? colors.find((c) => isNeutralColor(c.value))?.value ?? undefined,
+  };
+
+  const icon = info.icons
+    .filter((i) => i.purpose.split(/\s+/).includes('any') && i.size >= 192)
+    .sort((a, b) => b.size - a.size)[0];
+  const logoCandidates = icon
+    ? rank(
+        [
+          ...model.logoCandidates,
+          {
+            value: {
+              url: icon.url,
+              kind: 'icon' as const,
+              width: icon.size,
+              height: icon.size,
+            },
+            source: 'manifest' as const,
+            score: 0.6,
+            note: 'manifest-icon',
+          },
+        ],
+        { key: (l) => l.url, limit: 8 },
+      )
+    : model.logoCandidates;
+
+  return { ...model, brand, logoCandidates };
 }
 
 async function enrichImages(
@@ -373,6 +514,8 @@ async function enrichImages(
   );
 }
 
+/** Validates logo candidates in score order (§6.3): at most four attempts, stopping early
+ *  once both a wordmark and an icon have passed. */
 async function enrichLogos(
   candidates: Candidate<ArticleModel['logoCandidates'][number]['value']>[],
   proxy: string,
@@ -380,23 +523,25 @@ async function enrichLogos(
   onField: (field: ArticleModel['fields']['logo']) => void,
 ): Promise<void> {
   const loaded: Array<Candidate<LoadedLogo>> = [];
-  await Promise.all(
-    candidates.slice(0, 4).map(async (candidate) => {
-      try {
-        const logo = await loadLogo(proxy, candidate.value, loadOptions);
-        loaded.push({
-          value: logo,
-          source: candidate.source,
-          score: candidate.score,
-          note: candidate.note,
-        });
-        loaded.sort((a, b) => b.score - a.score);
-        onField({ value: loaded[0]?.value ?? null, options: [...loaded] });
-      } catch {
-        // Logos fail validation often; the next candidate or the monogram takes over.
-      }
-    }),
-  );
+  const kinds = new Set<string>();
+  let attempts = 0;
+  for (const candidate of candidates) {
+    if (attempts >= 4 || (kinds.has('wordmark') && kinds.has('icon'))) break;
+    attempts++;
+    try {
+      const logo = await loadLogo(proxy, candidate.value, loadOptions);
+      loaded.push({
+        value: logo,
+        source: candidate.source,
+        score: candidate.score,
+        note: candidate.note,
+      });
+      kinds.add(logo.ref.kind);
+      onField({ value: loaded[0]?.value ?? null, options: [...loaded] });
+    } catch {
+      // Logos fail validation often; the next candidate or the monogram takes over.
+    }
+  }
 }
 
 /** Hacker News offers "Use linked article's image": run the generic pipeline on the story's URL. */

@@ -19,7 +19,9 @@ if (!target) {
   process.exit(2);
 }
 
-(globalThis as { DOMParser?: unknown }).DOMParser = new JSDOM('').window.DOMParser;
+const sharedWindow = new JSDOM('').window;
+(globalThis as { DOMParser?: unknown }).DOMParser = sharedWindow.DOMParser;
+(globalThis as { XMLSerializer?: unknown }).XMLSerializer = sharedWindow.XMLSerializer;
 
 try {
   const m = await resolveArticle(target, {

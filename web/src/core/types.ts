@@ -104,6 +104,8 @@ export interface LogoAnalysis {
   isMonochrome?: boolean;
   fgLuminance?: number;
   entropy?: number;
+  /** Colour clusters holding at least 3% of the foreground (photo detection, §6.3). */
+  clusters?: number;
 }
 
 export interface LoadedLogo {
@@ -149,7 +151,14 @@ export interface ArticleModel {
   /** Image and logo references found on the page, loaded lazily into the fields above. */
   imageCandidates: Candidate<ImageRef>[];
   logoCandidates: Candidate<LogoRef>[];
-  brand: { outletId?: string; color?: string; paper?: string; palette: string[] };
+  brand: {
+    outletId?: string;
+    color?: string;
+    paper?: string;
+    palette: string[];
+    /** Ranked brand-colour candidates, kept so later enrichment (manifest, §6.5) can re-rank. */
+    colors?: Candidate<string>[];
+  };
   lang?: string;
   dir: 'ltr' | 'rtl';
   extras?: {

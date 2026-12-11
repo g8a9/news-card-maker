@@ -511,6 +511,92 @@ describe('resolveFromHtml (bookmarklet and pasted source)', () => {
   });
 });
 
+describe('brand enrichment (M8)', () => {
+  const STORY = 'https://www.example.com/news/story';
+  const storyPage = (head: string, body = '') =>
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Story</title>` +
+    `<meta property="og:title" content="A very good story headline here">` +
+    `<meta name="theme-color" content="#000000">${head}</head><body>${body}</body></html>`;
+
+  it('merges the web-app manifest: theme colour wins over a neutral meta, icon becomes a logo', async () => {
+    const manifest = JSON.stringify({
+      theme_color: '#E50B4F',
+      background_color: '#111111',
+      icons: [{ src: '/icons/icon-512.png', sizes: '512x512', purpose: 'any' }],
+    });
+    const r = rig({
+      text: (target) => {
+        if (target === STORY)
+          return { bytes: storyPage('<link rel="manifest" href="/manifest.webmanifest">') };
+        if (target === 'https://www.example.com/manifest.webmanifest')
+          return { bytes: manifest, type: 'application/manifest+json' };
+        return undefined;
+      },
+      image: () => ({ w: 512, h: 512 }),
+    });
+    const model = await resolveArticle(STORY, options(r));
+    expect(model.brand.color).toBe('#E50B4F');
+    expect(model.brand.colors?.[0]).toMatchObject({ value: '#E50B4F', source: 'manifest' });
+    const iconCandidate = model.logoCandidates.find(
+      (c) => c.value.url === 'https://www.example.com/icons/icon-512.png',
+    );
+    expect(iconCandidate?.source).toBe('manifest');
+    expect(model.fields.logo.value?.ref.url).toBe('https://www.example.com/icons/icon-512.png');
+  });
+
+  it('validates logos in order and stops once a wordmark and an icon have passed', async () => {
+    const outlet: Outlet = {
+      id: 'example',
+      name: 'Example News',
+      domains: ['example.com'],
+      logo: {
+        wordmark: { url: 'https://www.example.com/wordmark.svg' },
+        icon: { url: 'https://www.example.com/icon.png' },
+      },
+    };
+    const r = rig({
+      text: (target) => (target === STORY ? { bytes: storyPage('') } : undefined),
+      image: (target) =>
+        target.includes('wordmark')
+          ? { w: 600, h: 180 }
+          : target.includes('icon')
+            ? { w: 256, h: 256 }
+            : { w: 64, h: 64 },
+    });
+    const model = await resolveArticle(STORY, { ...options(r), outlets: [outlet] });
+    const targets = r.calls
+      .filter((c) => c.includes('/api/image'))
+      .map((c) => decodeURIComponent(c.split('?url=')[1] as string));
+    expect(targets).toEqual([
+      'https://www.example.com/wordmark.svg',
+      'https://www.example.com/icon.png',
+    ]);
+    expect(model.fields.logo.options.map((o) => o.value.ref.kind)).toEqual(['wordmark', 'icon']);
+  });
+
+  it('loads a serialised header SVG logo without the proxy', async () => {
+    const html = storyPage(
+      '',
+      '<header><a href="/"><svg class="brand-logo" viewBox="0 0 200 60"><rect width="200" height="60"/></svg></a></header>',
+    );
+    const fetchImpl = (async (input: string) => {
+      const url = String(input);
+      if (url.startsWith('data:')) return new Response('<svg xmlns="http://www.w3.org/2000/svg"/>');
+      if (url.startsWith(`${PROXY}/api/image`)) return new Response('200x60');
+      throw new Error(`unexpected request ${url}`);
+    }) as unknown as typeof fetch;
+    const model = await resolveFromHtml(html, STORY, 'paste', {
+      proxyUrl: PROXY,
+      fetchImpl,
+      decode: async () => ({ width: 200, height: 60 }),
+      now: NOW,
+      retryDelayMs: 1,
+    });
+    expect(model.fields.logo.value?.ref.url.startsWith('data:image/svg+xml')).toBe(true);
+    expect(model.fields.logo.options[0]?.source).toBe('html');
+  });
+});
+
 describe('type surface', () => {
   it('keeps ArticleModel assignable for UI code', () => {
     const check = (m: ArticleModel) => m.fields.title.options.length;

@@ -20,7 +20,7 @@ import {
 } from '../text.ts';
 import type { Candidate, Extraction, ImageRef, LogoRef, PartialDate, SourceId } from '../types.ts';
 import { hostLabels, hostOf, resolveUrl } from '../url.ts';
-import { collectHtml } from './dom.ts';
+import { collectHeaderLogos, collectHtml } from './dom.ts';
 import {
   collectJsonLd,
   type LdNode,
@@ -44,6 +44,8 @@ export interface ExtractContext {
   outlet?: Outlet | null;
   /** For tests: the clock used by the date sanity window. */
   now?: number;
+  /** Offer Google's favicon service as a last-resort logo (off by default: a third party, §6.2). */
+  googleFavicon?: boolean;
 }
 
 const RTL_LANGUAGES = new Set([
@@ -414,7 +416,7 @@ export function extract(doc: Document, ctx: ExtractContext): Extraction {
     addImage(image.url, 'html', 0.4, image, 'article-img');
   const images = rank(imageRaw, { key: (r) => r.url, limit: 8 });
 
-  // ---- Logos (page metadata only; header logos and validation arrive with M8) -------------------
+  // ---- Logos (§6.2: registry, header, JSON-LD, icons, favicon; validation happens in the loader) -
   const logoRaw: Candidate<LogoRef>[] = [];
   const addLogo = (
     url: string | null | undefined,
@@ -422,9 +424,10 @@ export function extract(doc: Document, ctx: ExtractContext): Extraction {
     source: SourceId,
     score: number,
     extra: Partial<LogoRef> = {},
+    note?: string,
   ) => {
     const resolved = resolveUrl(url, base, { allowDataImage: true });
-    if (resolved) logoRaw.push({ value: { url: resolved, kind, ...extra }, source, score });
+    if (resolved) logoRaw.push({ value: { url: resolved, kind, ...extra }, source, score, note });
   };
   if (ctx.outlet?.logo?.wordmark)
     addLogo(ctx.outlet.logo.wordmark.url, 'wordmark', 'registry', 1.0);
@@ -456,6 +459,26 @@ export function extract(doc: Document, ctx: ExtractContext): Extraction {
     addLogo(new URL('/favicon.ico', ctx.pageUrl).href, 'favicon', 'heuristic', 0.3);
   } catch {
     // no page origin to guess from
+  }
+  if (ctx.googleFavicon) {
+    addLogo(
+      `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`,
+      'favicon',
+      'heuristic',
+      0.25,
+      {},
+      'google-favicon',
+    );
+  }
+  for (const header of collectHeaderLogos(doc, base, siteName[0]?.value)) {
+    addLogo(
+      header.url,
+      header.kind,
+      'html',
+      0.8 * header.signal,
+      { width: header.width, height: header.height, svgMarkup: header.svgMarkup },
+      'header',
+    );
   }
   const logos = rank(logoRaw, { key: (l) => l.url, limit: 8 });
 
