@@ -269,7 +269,7 @@ test.describe('customising', () => {
     await expect
       .poll(async () =>
         page
-          .locator('.nc-media img')
+          .locator('.stage-scaler .nc-media img')
           .evaluate((el) => (el as HTMLElement).style.getPropertyValue('--fx')),
       )
       .not.toBe('50%');

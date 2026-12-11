@@ -3,6 +3,7 @@ import { REPO_URL } from '../config.ts';
 import { normalizeInput } from '../core/url.ts';
 import { h } from '../render/h.ts';
 import type { AppState } from '../state/app-state.ts';
+import { clearHistory, type HistoryItem, listHistory } from '../state/history.ts';
 import type { Store } from '../state/store.ts';
 import { icon } from './icons.ts';
 
@@ -19,6 +20,8 @@ export const EXAMPLES: Array<{ label: string; url: string }> = [
 export interface LandingHandlers {
   submit(text: string): void;
   openDialog(id: 'bookmarklet' | 'paste-source' | 'manual' | 'settings'): void;
+  /** Reopens a recent card exactly as it was left (M10). */
+  openRecent(item: HistoryItem): void;
 }
 
 export function createLanding(store: Store<AppState>, on: LandingHandlers): HTMLElement {
@@ -90,6 +93,69 @@ export function createLanding(store: Store<AppState>, on: LandingHandlers): HTML
     ),
   );
 
+  // Recent cards (M10): thumbnails from IndexedDB history; empty until the first card is made.
+  const recentsList = h('div', { class: 'recents-list' });
+  const recents = h(
+    'section',
+    { class: 'recents', 'aria-labelledby': 'recents-title', hidden: true },
+    h(
+      'div',
+      { class: 'recents-head' },
+      h('h2', { id: 'recents-title', class: 'recents-title' }, 'Recent cards'),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'link-btn recents-clear',
+          on: {
+            click: () => void clearHistory().then(() => void refreshRecents()),
+          },
+        },
+        'Clear history',
+      ),
+    ),
+    recentsList,
+  );
+  let thumbUrls: string[] = [];
+  let refreshToken = 0;
+  async function refreshRecents(): Promise<void> {
+    const mine = ++refreshToken;
+    const items = await listHistory();
+    if (mine !== refreshToken) return;
+    for (const url of thumbUrls) URL.revokeObjectURL(url);
+    thumbUrls = [];
+    recents.hidden = items.length === 0;
+    recentsList.replaceChildren(
+      ...items.map((item) => {
+        const meta = [item.siteName, item.date].filter(Boolean).join(' · ');
+        const thumb = item.thumbnail ? URL.createObjectURL(item.thumbnail) : null;
+        if (thumb) thumbUrls.push(thumb);
+        return h(
+          'button',
+          { type: 'button', class: 'recent-card', on: { click: () => on.openRecent(item) } },
+          thumb
+            ? h('img', { class: 'recent-thumb', src: thumb, alt: '' })
+            : h('span', { class: 'recent-thumb recent-thumb-empty', 'aria-hidden': 'true' }),
+          h(
+            'span',
+            { class: 'recent-text' },
+            h('span', { class: 'recent-title' }, item.title || item.url),
+            meta ? h('span', { class: 'recent-meta' }, meta) : null,
+          ),
+        );
+      }),
+    );
+  }
+  void refreshRecents();
+  store.subscribe(
+    (s) => s.phase,
+    (phase) => {
+      if (phase === 'landing') void refreshRecents();
+    },
+  );
+  // A card finishing (thumbnail included) after we already landed here refreshes the list.
+  window.addEventListener('ncm-history-changed', () => void refreshRecents());
+
   const link = (label: string, id: 'bookmarklet' | 'paste-source' | 'manual' | 'settings') =>
     h(
       'button',
@@ -123,6 +189,7 @@ export function createLanding(store: Store<AppState>, on: LandingHandlers): HTML
         ' · ',
         link('Settings', 'settings'),
       ),
+      recents,
     ),
     h(
       'footer',

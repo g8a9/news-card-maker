@@ -6,6 +6,7 @@ import { findOutletById, type Outlet } from '../core/registry.ts';
 import { type ArticleModel, effective, type Field } from '../core/types.ts';
 import { normalizeInput } from '../core/url.ts';
 import { createExportActions, type ExportActions } from '../export/actions.ts';
+import { renderToBlob } from '../export/capture.ts';
 import { REDDIT_COMMENT_NOTICE } from '../net/adapters/reddit.ts';
 import {
   loadImage,
@@ -22,6 +23,7 @@ import {
   resolveFromHtml,
   resolveManual,
 } from '../net/pipeline.ts';
+import { resolveSize } from '../render/style.ts';
 import {
   type AppState,
   type DialogId,
@@ -30,8 +32,17 @@ import {
 } from '../state/app-state.ts';
 import { styleForNewCard } from '../state/defaults.ts';
 import { setOverride, withField } from '../state/fields.ts';
+import { addHistory, type HistoryItem, updateHistory } from '../state/history.ts';
 import { setPath } from '../state/paths.ts';
-import { loadSettings } from '../state/persist.ts';
+import { loadSettings, loadStyle, saveStyle } from '../state/persist.ts';
+import {
+  decodeShare,
+  encodeShare,
+  extractOverrides,
+  type ShareOverrides,
+  type ShareState,
+  shareFromHash,
+} from '../state/share.ts';
 import { createStore, type Store } from '../state/store.ts';
 import type { PanelDeps } from './controls/build.ts';
 import { bookmarkletDialog } from './dialogs/bookmarklet.ts';
@@ -134,6 +145,21 @@ function mergeEnrichment(current: ArticleModel, update: ArticleModel): ArticleMo
   };
 }
 
+/** A 400 px-wide canvas thumbnail of the featured image (the capture fallback, above). */
+async function featuredImageThumbnail(s: AppState): Promise<Blob | undefined> {
+  const image = s.article ? effective(s.article.fields.image) : null;
+  if (!image) return undefined;
+  const img = new Image();
+  img.src = image.objectUrl;
+  await img.decode();
+  const scale = Math.min(1, 400 / (img.naturalWidth || image.width || 400));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round((img.naturalWidth || image.width) * scale));
+  canvas.height = Math.max(1, Math.round((img.naturalHeight || image.height) * scale));
+  canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ?? undefined), 'image/png'));
+}
+
 function releaseUrls(article: ArticleModel | null): void {
   if (!article) return;
   const seen = new Set<string>();
@@ -150,7 +176,17 @@ function releaseUrls(article: ArticleModel | null): void {
 }
 
 export function createApp(root: HTMLElement, deps: AppDeps): App {
-  const store = createStore<AppState>(initialState(loadSettings()));
+  // A shared link `#s=…` (PLAN.md §10) beats the last-used style: it restores the exact card.
+  const bootSharePayload = shareFromHash(location.hash);
+  const bootShare = bootSharePayload ? decodeShare(bootSharePayload) : null;
+  const bootUrlParam = new URLSearchParams(location.search).get('url');
+  const bootParsed = bootUrlParam ? normalizeInput(bootUrlParam) : null;
+  const store = createStore<AppState>(
+    initialState(loadSettings(), bootShare?.style ?? loadStyle()),
+  );
+  /** Style + text overrides waiting to be applied to one specific load, then consumed. */
+  let pendingShare: ShareState | null = bootShare;
+  let pendingShareFor: string | null = bootShare && bootParsed?.ok ? bootParsed.url : null;
   const resolve = deps.resolve ?? resolveArticle;
   const resolveSource = deps.resolveSource ?? resolveFromHtml;
   const resolveByHand = deps.resolveManual ?? resolveManual;
@@ -159,6 +195,8 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
   let slowTimer: ReturnType<typeof setTimeout> | undefined;
   /** A saved page dropped on the page, waiting for the paste-source dialog to pick it up. */
   let pendingFile: SourceFile | null = null;
+  /** Set once the stage exists: records finished link cards into history (M10). */
+  let recordFinishedCard: ((model: ArticleModel, url: string) => void) | null = null;
 
   const set = (update: (s: AppState) => AppState) => store.set(update);
   const openDialog = (id: Exclude<DialogId, null>) =>
@@ -184,6 +222,11 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
       return;
     }
     const url = parsed.url;
+    // A pending shared state belongs to one link only; typing a different one drops it.
+    if (pendingShareFor !== null && pendingShareFor !== url) {
+      pendingShare = null;
+      pendingShareFor = null;
+    }
     return load({
       url,
       source,
@@ -239,14 +282,28 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
       if (stage === 'done') root.dataset.pipeline = 'done';
       if (stage === 'content') {
         const outlet = findOutletById(deps.outlets, model.brand.outletId ?? '');
-        set((s) => ({
-          ...s,
-          phase: 'editing',
-          loading: null,
-          article: model,
-          style: styleForNewCard(s.style, outlet),
-          notices: noticesFor(model),
-        }));
+        // A shared link restores its exact style and text edits; otherwise the carried-over
+        // style (with any outlet defaults) applies, as before M10.
+        const share = pendingShare && pendingShareFor === spec.url ? pendingShare : null;
+        pendingShare = null;
+        pendingShareFor = null;
+        set((s) => {
+          let next: AppState = {
+            ...s,
+            phase: 'editing',
+            loading: null,
+            article: model,
+            style: share ? share.style : styleForNewCard(s.style, outlet),
+            notices: noticesFor(model),
+          };
+          if (share) {
+            for (const name of ['title', 'description', 'kicker', 'siteName', 'authors'] as const) {
+              const value = share.overrides[name];
+              if (value !== undefined) next = setOverride(next, name, value);
+            }
+          }
+          return next;
+        });
         clearTimeout(slowTimer);
         // Only a link can be reloaded; a card made from source or by hand cannot.
         history.replaceState(
@@ -260,6 +317,8 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
         document.title = headline ? `${headline} · News Card Maker` : 'News Card Maker';
       } else {
         set((s) => (s.article ? { ...s, article: mergeEnrichment(s.article, model) } : s));
+        if (stage === 'done' && model.status !== 'blocked' && source === 'url')
+          recordFinishedCard?.(model, spec.url);
         if (
           stage === 'done' &&
           model.status !== 'blocked' &&
@@ -322,8 +381,11 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
   }
 
   function newCard(): void {
+    flushHistoryUpdate();
     controller?.abort();
     clearTimeout(slowTimer);
+    pendingShare = null;
+    pendingShareFor = null;
     releaseUrls(store.get().article);
     set((s) => ({
       ...s,
@@ -432,6 +494,55 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
     dropImage: (file) => void panelDeps.uploadImage(file),
   });
   panel = createPanel(store, panelDeps);
+
+  // History (M10): once a link card is fully loaded, keep a 400 px thumbnail with its style and
+  // text edits so the landing page can reopen it exactly. Never blocks the editor.
+  recordFinishedCard = (model, url) => {
+    void (async () => {
+      try {
+        await stage.settled();
+        const s = store.get();
+        if (s.input.url !== url || !s.article || s.article.status === 'blocked') return;
+        const published = effective(s.article.fields.published);
+        // The entry lands first, without a thumbnail: snapdom capture can be slow (Safari
+        // warm-up), and the card must appear in recents regardless. The thumbnail follows below.
+        await addHistory({
+          url,
+          title: effective(s.article.fields.title) ?? effective(model.fields.title) ?? '',
+          siteName: effective(s.article.fields.siteName),
+          date: published ? toIsoDate(published) : null,
+          style: s.style,
+          overrides: extractOverrides(s.article),
+          createdAt: Date.now(),
+        });
+        window.dispatchEvent(new Event('ncm-history-changed'));
+
+        // An instant featured-image thumbnail first: the user may leave the editor before a
+        // snapdom capture finishes (and the stage element with it), especially on Safari/WebKit.
+        const instant = await featuredImageThumbnail(s).catch(() => undefined);
+        if (instant && (await updateHistory(url, { thumbnail: instant })))
+          window.dispatchEvent(new Event('ncm-history-changed'));
+
+        // Then upgrade to a capture of the whole card, while it is still on stage.
+        if (store.get().input.url !== url) return;
+        const node = stage.target();
+        if (!node) return;
+        const width = resolveSize(s.style.size).width;
+        const capture = renderToBlob(node, {
+          scale: Math.max(0.05, 400 / width),
+          type: 'image/png',
+        }).catch(() => undefined);
+        const thumbnail = await Promise.race([
+          capture,
+          new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 6000)),
+        ]);
+        if (thumbnail && (await updateHistory(url, { thumbnail })))
+          window.dispatchEvent(new Event('ncm-history-changed'));
+      } catch {
+        // History must never disturb making the card.
+      }
+    })();
+  };
   exportActions = createExportActions({
     store,
     stage,
@@ -441,7 +552,16 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
     },
   });
 
-  const landing = createLanding(store, { submit: (t) => void submit(t), openDialog });
+  const openRecent = (item: HistoryItem) => {
+    pendingShare = { style: item.style, overrides: item.overrides as ShareOverrides };
+    pendingShareFor = item.url;
+    void submit(item.url);
+  };
+  const landing = createLanding(store, {
+    submit: (t) => void submit(t),
+    openDialog,
+    openRecent,
+  });
   const editor = createEditor(store, {
     stage,
     panel,
@@ -449,11 +569,19 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
     submit: (t) => void submit(t),
     newCard,
     openDialog,
-    copyLink: () =>
-      void navigator.clipboard?.writeText(location.href).then(
+    copyLink: () => {
+      // Built from current state, so the freshest style and edits are in the link even inside
+      // the 400 ms debounce window of the address-bar sync below.
+      const s = store.get();
+      const link =
+        s.phase === 'editing' && s.article && s.input.source === 'url'
+          ? `${location.origin}${location.pathname}?url=${encodeURIComponent(s.input.url)}#s=${encodeShare(s.style, extractOverrides(s.article))}`
+          : location.href;
+      void navigator.clipboard?.writeText(link).then(
         () => pushToast(store, 'Link copied', 'success'),
         () => pushToast(store, 'Could not copy the link', 'error'),
-      ),
+      );
+    },
     openOriginal: () => {
       const url = store.get().article?.finalUrl;
       if (url) window.open(url, '_blank', 'noopener');
@@ -506,6 +634,65 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
       }
     },
     { immediate: true },
+  );
+
+  // URL state + last-used style (PLAN.md §10, M10): while editing a link card, keep `#s=` in the
+  // address bar (debounced 400 ms, replaceState) and remember the style for the next card.
+  let urlTimer: ReturnType<typeof setTimeout> | undefined;
+  // The history entry follows the edits: the card recorded at load time would otherwise keep
+  // the factory style. Debounced while editing, flushed when leaving the editor or hiding the tab.
+  let historyTimer: ReturnType<typeof setTimeout> | undefined;
+  const flushHistoryUpdate = () => {
+    const s = store.get();
+    if (
+      s.phase !== 'editing' ||
+      s.input.source !== 'url' ||
+      !s.article ||
+      s.article.status === 'blocked'
+    )
+      return;
+    const published = effective(s.article.fields.published);
+    void updateHistory(s.input.url, {
+      title: effective(s.article.fields.title) ?? '',
+      siteName: effective(s.article.fields.siteName),
+      date: published ? toIsoDate(published) : null,
+      style: s.style,
+      overrides: extractOverrides(s.article),
+    }).then((ok) => {
+      if (ok) window.dispatchEvent(new Event('ncm-history-changed'));
+    });
+  };
+  const scheduleHistoryUpdate = () => {
+    clearTimeout(historyTimer);
+    historyTimer = setTimeout(flushHistoryUpdate, 1200);
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushHistoryUpdate();
+  });
+  store.subscribe(
+    (s) => ({
+      phase: s.phase,
+      source: s.input.source,
+      url: s.input.url,
+      style: s.style,
+      overrides: extractOverrides(s.article),
+    }),
+    () => {
+      scheduleHistoryUpdate();
+      clearTimeout(urlTimer);
+      urlTimer = setTimeout(() => {
+        const s = store.get();
+        if (s.phase !== 'editing') return;
+        // The last-used style follows every editing session; the URL state below is link-only
+        // (a pasted or bookmarklet card cannot be reloaded from an address).
+        saveStyle(s.style);
+        if (s.input.source !== 'url') return;
+        const next = `${location.pathname}?url=${encodeURIComponent(s.input.url)}#s=${encodeShare(s.style, extractOverrides(s.article))}`;
+        if (location.pathname + location.search + location.hash !== next)
+          history.replaceState(null, '', next);
+      }, 400);
+    },
+    { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
 
   // There is nothing to copy, download or add an image to until a page has been read.

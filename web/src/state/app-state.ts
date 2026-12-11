@@ -56,12 +56,15 @@ export interface AppState {
   };
 }
 
-export function initialState(settings: PrivacySettings = DEFAULT_SETTINGS): AppState {
+export function initialState(
+  settings: PrivacySettings = DEFAULT_SETTINGS,
+  style: CardStyle = defaultStyle(),
+): AppState {
   return {
     phase: 'landing',
     input: { url: '', source: 'url' },
     article: null,
-    style: defaultStyle(),
+    style,
     settings,
     loading: null,
     failure: null,
