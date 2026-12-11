@@ -5,6 +5,7 @@ All notable changes to this project are listed here, newest first.
 ## Unreleased
 
 - M8: brand intelligence. Header logo extraction with inert inline-SVG serialisation; full logo analysis (background, dominant colours, monochrome/photo detection) with sequential validation; web-app manifest fetching merged into brand colours and logo candidates; featured-image palette feeding accent swatches and a real Image theme; BBC branded-image URL repair; and the full 35-outlet registry, every logo and feed verified with `registry:check --local`. The Washington Post is not in the registry yet (its server resets connections from here, so no logo could be verified). Docs/decisions/0009.
+- M9: fallbacks II. Blocked or poor pages are rescued from the outlet's RSS/Atom feed (registry feeds, page-declared feeds, then homepage discovery; GUID-aware matching) and from Internet Archive snapshots, merged into one card with a provenance note; registry-blocked outlets start fallbacks in parallel. A Settings dialog (landing page and editor gear) switches the Archive fallback, homepage discovery and the Google favicon fallback off and on, stored in this browser only. Docs/decisions/0010.
 
 ## 0.2.0
 

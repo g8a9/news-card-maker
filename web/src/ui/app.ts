@@ -31,6 +31,7 @@ import {
 import { styleForNewCard } from '../state/defaults.ts';
 import { setOverride, withField } from '../state/fields.ts';
 import { setPath } from '../state/paths.ts';
+import { loadSettings } from '../state/persist.ts';
 import { createStore, type Store } from '../state/store.ts';
 import type { PanelDeps } from './controls/build.ts';
 import { bookmarkletDialog } from './dialogs/bookmarklet.ts';
@@ -39,6 +40,7 @@ import { helpDialog } from './dialogs/help.ts';
 import { createDialogHost } from './dialogs/host.ts';
 import { manualDialog } from './dialogs/manual.ts';
 import { pasteSourceDialog, readSourceFile, type SourceFile } from './dialogs/paste-source.ts';
+import { settingsDialog } from './dialogs/settings.ts';
 import { createEditor, type Editor } from './editor.ts';
 import { installFileDrop } from './file-drop.ts';
 import { createLanding, focusLanding } from './landing.ts';
@@ -109,6 +111,9 @@ function noticesFor(model: ArticleModel): string[] {
   const notes: string[] = [];
   if (model.provenance.includes('bookmarklet')) notes.push('Read from the page you were viewing');
   if (model.provenance.includes('paste')) notes.push('Read from the page source you pasted');
+  if (model.provenance.includes('feed')) notes.push('Some details came from the outlet’s RSS feed');
+  if (model.provenance.includes('wayback'))
+    notes.push('Some details came from an Internet Archive snapshot');
   if (model.extras?.reddit?.fromComment) notes.push(REDDIT_COMMENT_NOTICE);
   return notes;
 }
@@ -145,7 +150,7 @@ function releaseUrls(article: ArticleModel | null): void {
 }
 
 export function createApp(root: HTMLElement, deps: AppDeps): App {
-  const store = createStore<AppState>(initialState());
+  const store = createStore<AppState>(initialState(loadSettings()));
   const resolve = deps.resolve ?? resolveArticle;
   const resolveSource = deps.resolveSource ?? resolveFromHtml;
   const resolveByHand = deps.resolveManual ?? resolveManual;
@@ -270,11 +275,15 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
     };
 
     try {
+      const { settings } = store.get();
       await spec.run({
         proxyUrl: deps.proxyUrl,
         outlets: deps.outlets,
         signal: mine.signal,
         onEvent,
+        wayback: settings.wayback,
+        feedDiscovery: settings.feedDiscovery,
+        googleFavicon: settings.googleFavicon,
       });
     } catch (e) {
       if (mine.signal.aborted || (e as { name?: string })?.name === 'AbortError') return;
@@ -453,6 +462,7 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
 
   createDialogHost(store, {
     help: helpDialog,
+    settings: () => settingsDialog(store),
     'copy-fallback': () => copyFallbackDialog(() => void exportActions.download('png')),
     bookmarklet: () =>
       bookmarkletDialog({ appUrl: `${location.origin}${location.pathname}`, copyText }),

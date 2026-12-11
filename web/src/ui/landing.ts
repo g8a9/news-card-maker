@@ -18,7 +18,7 @@ export const EXAMPLES: Array<{ label: string; url: string }> = [
 
 export interface LandingHandlers {
   submit(text: string): void;
-  openDialog(id: 'bookmarklet' | 'paste-source' | 'manual'): void;
+  openDialog(id: 'bookmarklet' | 'paste-source' | 'manual' | 'settings'): void;
 }
 
 export function createLanding(store: Store<AppState>, on: LandingHandlers): HTMLElement {
@@ -90,7 +90,7 @@ export function createLanding(store: Store<AppState>, on: LandingHandlers): HTML
     ),
   );
 
-  const link = (label: string, id: 'bookmarklet' | 'paste-source' | 'manual') =>
+  const link = (label: string, id: 'bookmarklet' | 'paste-source' | 'manual' | 'settings') =>
     h(
       'button',
       { class: 'link-btn', type: 'button', on: { click: () => on.openDialog(id) } },
@@ -120,6 +120,8 @@ export function createLanding(store: Store<AppState>, on: LandingHandlers): HTML
         link('Paste page source', 'paste-source'),
         ' · ',
         link('Start from scratch', 'manual'),
+        ' · ',
+        link('Settings', 'settings'),
       ),
     ),
     h(

@@ -124,6 +124,17 @@ export function createEditor(store: Store<AppState>, deps: EditorDeps): Editor {
         {
           type: 'button',
           class: 'icon-btn',
+          'aria-label': 'Settings',
+          title: 'Settings',
+          on: { click: () => deps.openDialog('settings') },
+        },
+        icon('settings', 16),
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'icon-btn',
           'aria-label': 'Keyboard shortcuts',
           title: 'Keyboard shortcuts (?)',
           on: { click: () => deps.openDialog('help') },

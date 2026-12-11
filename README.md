@@ -84,10 +84,14 @@ with the app, not loaded from a font service. Here is everything that is contact
 | **Wikimedia Commons**                                          | When a built-in outlet's logo is hosted there                  | The logo address, through the proxy.                                                                                                                                                                                              |
 | **Reddit** (`www.reddit.com/oembed`)                           | Only when the link is a Reddit post                            | The post's address, through the proxy (Reddit's public embed endpoint). For a share link, the proxy also opens that link once to find the post.                                                                                   |
 | **Reddit's image server** (`www.redditstatic.com`)             | When the card is for a Reddit post                             | The logo address, through the proxy.                                                                                                                                                                                              |
+| **Internet Archive** (`archive.org`)                           | Only when a page blocks reading and the fallback is on         | The article address, straight from your browser, to ask whether a snapshot exists. The snapshot itself is then read through the fetch proxy.                                                                                      |
+| **Google** (`www.google.com/s2/favicons`)                      | Never by default; only if you switch it on under Settings      | The site's host name, through the proxy, when no logo was found.                                                                                                                                                                  |
 
-The bookmarklet, pasted source and manual mode never contact the publisher at all. Features planned for
-the next phase (an Internet Archive fallback, feed discovery on publishers' home pages and an optional
-favicon service) will be added to this table, each with a switch to turn it off.
+The bookmarklet, pasted source and manual mode never contact the publisher at all. When a page blocks
+reading, the fallbacks may also ask the proxy for the outlet's RSS feed, its homepage (to find that
+feed) and an Archive snapshot. **Settings** (bottom of the landing page, or the gear in the editor)
+switch the Archive fallback, homepage feed discovery and the Google favicon fallback off and on; they
+are stored in this browser only.
 
 ## Fair use, trademarks and manners
 

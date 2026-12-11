@@ -216,10 +216,15 @@ describe('resolveArticle: the direct path', () => {
   it('retries once after a transient proxy failure', async () => {
     let attempt = 0;
     const r = rig({
-      text: () =>
-        ++attempt === 1
+      text: (target) => {
+        // The title-only page is low quality, so M9 also tries feed discovery on the homepage;
+        // only the article fetches count as attempts here.
+        if (target !== 'https://blog.example.test/post/1')
+          return fixtureReply('minimal-title-only.html');
+        return ++attempt === 1
           ? { error: 'UPSTREAM_TIMEOUT', status: 504 }
-          : fixtureReply('minimal-title-only.html'),
+          : fixtureReply('minimal-title-only.html');
+      },
     });
     const model = await resolveArticle(
       'https://blog.example.test/post/1',
@@ -508,6 +513,194 @@ describe('resolveFromHtml (bookmarklet and pasted source)', () => {
       options(rig({ text: () => undefined })),
     );
     expect(model.status).toBe('blocked');
+  });
+});
+
+describe('feed and Wayback fallbacks (M9, §5.8)', () => {
+  const ARTICLE = 'https://www.economy-weekly.test/news/markets-rally';
+  const FEED = 'https://www.economy-weekly.test/rss.xml';
+  const CHALLENGE =
+    '<!doctype html><html><head><title>Just a moment...</title></head>' +
+    '<body><div class="cf-chl">Checking your browser</div></body></html>';
+  const RSS =
+    '<?xml version="1.0"?><rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" ' +
+    'xmlns:media="http://search.yahoo.com/mrss/"><channel><title>Economy Weekly</title>' +
+    `<item><title>Markets rally as rates hold steady</title><link>${ARTICLE}</link>` +
+    '<description>Stocks rose for a third day.</description>' +
+    '<pubDate>Thu, 06 Nov 2026 08:30:00 +0000</pubDate><dc:creator>Dana Whitfield</dc:creator>' +
+    '<media:content url="https://cdn.economy-weekly.test/markets.jpg"/></item></channel></rss>';
+  const blockedOutlet: Outlet = {
+    id: 'economy-weekly',
+    name: 'Economy Weekly',
+    domains: ['economy-weekly.test'],
+    feeds: [FEED],
+    fetch: 'blocked',
+  };
+
+  it('rescues a blocked page from the registry RSS feed', async () => {
+    const r = rig({
+      text: (target) => {
+        if (target === ARTICLE) return { bytes: CHALLENGE, status: 403 };
+        if (target === FEED) return { bytes: RSS, type: 'application/rss+xml; charset=utf-8' };
+        return undefined;
+      },
+      image: () => ({ w: 1200, h: 800 }),
+    });
+    const model = await resolveArticle(ARTICLE, { ...options(r), outlets: [blockedOutlet] });
+    expect(model.status).toBe('partial');
+    expect(model.provenance).toEqual(['feed']);
+    expect(model.fields.title.value).toBe('Markets rally as rates hold steady');
+    expect(model.fields.description.value).toBe('Stocks rose for a third day.');
+    expect(model.fields.published.value).toMatchObject({ y: 2026, m: 11, d: 6 });
+    expect(model.partialNote).toBe(
+      'Economy Weekly blocks automated reading. We used its RSS feed.',
+    );
+    expect(model.fields.image.value?.ref.url).toBe('https://cdn.economy-weekly.test/markets.jpg');
+  });
+
+  it('discovers the feed from the homepage when the registry has none', async () => {
+    const home = 'https://www.economy-weekly.test/';
+    const homeHtml =
+      '<!doctype html><html><head><link rel="alternate" type="application/rss+xml" ' +
+      'href="/rss.xml"></head><body>Home</body></html>';
+    const r = rig({
+      text: (target) => {
+        if (target === ARTICLE) return { bytes: CHALLENGE, status: 403 };
+        if (target === home) return { bytes: homeHtml };
+        if (target === FEED) return { bytes: RSS, type: 'application/rss+xml' };
+        return undefined;
+      },
+      image: () => ({ w: 1200, h: 800 }),
+    });
+    const model = await resolveArticle(ARTICLE, options(r));
+    expect(model.status).toBe('partial');
+    expect(model.provenance).toContain('feed');
+    expect(model.fields.title.value).toBe('Markets rally as rates hold steady');
+    expect(r.calls.some((c) => decodeURIComponent(c.split('?url=')[1] ?? '') === home)).toBe(true);
+  });
+
+  it('does not discover feeds when the setting is off', async () => {
+    const home = 'https://www.economy-weekly.test/';
+    const homeHtml =
+      '<!doctype html><html><head><link rel="alternate" type="application/rss+xml" ' +
+      'href="/rss.xml"></head><body>Home</body></html>';
+    const r = rig({
+      text: (target) => {
+        if (target === ARTICLE) return { bytes: CHALLENGE, status: 403 };
+        if (target === home) return { bytes: homeHtml };
+        if (target === FEED) return { bytes: RSS, type: 'application/rss+xml' };
+        return undefined;
+      },
+      image: () => ({ w: 1200, h: 800 }),
+    });
+    const model = await resolveArticle(ARTICLE, options(r, { feedDiscovery: false }));
+    expect(model.status).toBe('blocked');
+    expect(r.calls.some((c) => decodeURIComponent(c.split('?url=')[1] ?? '') === home)).toBe(false);
+  });
+
+  const healthyHtml =
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta property="og:title" content="The real page headline for this story">' +
+    '<meta property="og:description" content="From the page itself.">' +
+    '<meta property="og:image" content="https://cdn.economy-weekly.test/page.jpg">' +
+    '<meta property="article:published_time" content="2026-11-06T08:30:00Z">' +
+    '<meta property="og:site_name" content="Economy Weekly"></head><body><h1>The real page headline for this story</h1></body></html>';
+
+  function waybackRig() {
+    const calls: string[] = [];
+    let availabilityAsked = false;
+    const fetchImpl = (async (input: string) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.startsWith('https://archive.org/wayback/available')) {
+        availabilityAsked = true;
+        return new Response(
+          JSON.stringify({
+            archived_snapshots: {
+              closest: {
+                available: true,
+                timestamp: '20261101T120000Z',
+                url: 'https://web.archive.org/web/20261101T120000Z/https://www.economy-weekly.test/news/markets-rally',
+              },
+            },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      const m = /^http:\/\/proxy\.test\/api\/(text|image)\?url=(.*)$/.exec(url);
+      if (!m) throw new Error(`unexpected request ${url}`);
+      const target = decodeURIComponent(m[2] as string);
+      if (m[1] === 'text' && target === ARTICLE) {
+        return new Response(CHALLENGE, {
+          headers: {
+            'X-Upstream-Status': '403',
+            'X-Upstream-Content-Type': 'text/html',
+            'X-Final-Url': target,
+          },
+        });
+      }
+      if (m[1] === 'text' && target.includes('web.archive.org')) {
+        return new Response(healthyHtml, {
+          headers: {
+            'X-Upstream-Status': '200',
+            'X-Upstream-Content-Type': 'text/html; charset=utf-8',
+            'X-Final-Url': ARTICLE,
+          },
+        });
+      }
+      if (m[1] === 'image')
+        return new Response('1200x630', { headers: { 'Content-Type': 'image/jpeg' } });
+      return new Response(JSON.stringify({ error: { code: 'UPSTREAM_UNREACHABLE' } }), {
+        status: 502,
+      });
+    }) as unknown as typeof fetch;
+    return { fetchImpl, calls, asked: () => availabilityAsked };
+  }
+
+  it('rescues a blocked page from an Internet Archive snapshot', async () => {
+    const r = waybackRig();
+    const model = await resolveArticle(ARTICLE, {
+      proxyUrl: PROXY,
+      fetchImpl: r.fetchImpl,
+      decode,
+      now: NOW,
+      retryDelayMs: 1,
+    });
+    expect(r.asked()).toBe(true);
+    expect(model.status).toBe('partial');
+    expect(model.provenance).toEqual(['wayback']);
+    expect(model.fields.title.value).toBe('The real page headline for this story');
+    expect(model.partialNote).toContain('Internet Archive');
+    expect(model.extras?.wayback?.timestamp).toBe('20261101T120000Z');
+  });
+
+  it('does not ask the Archive when the setting is off', async () => {
+    const r = waybackRig();
+    const model = await resolveArticle(ARTICLE, {
+      proxyUrl: PROXY,
+      fetchImpl: r.fetchImpl,
+      decode,
+      now: NOW,
+      retryDelayMs: 1,
+      wayback: false,
+    });
+    expect(r.asked()).toBe(false);
+    expect(model.status).toBe('blocked');
+  });
+
+  it('keeps a healthy direct page even for a registry-blocked outlet', async () => {
+    const r = rig({
+      text: (target) => {
+        if (target === ARTICLE) return { bytes: healthyHtml };
+        if (target === FEED) return { bytes: RSS, type: 'application/rss+xml' };
+        return undefined;
+      },
+      image: () => ({ w: 1200, h: 630 }),
+    });
+    const model = await resolveArticle(ARTICLE, { ...options(r), outlets: [blockedOutlet] });
+    expect(model.status).toBe('ok');
+    expect(model.provenance).toEqual(['proxy']);
+    expect(model.fields.title.value).toBe('The real page headline for this story');
   });
 });
 

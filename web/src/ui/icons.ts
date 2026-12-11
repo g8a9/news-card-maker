@@ -25,6 +25,14 @@ const ICONS = {
     ['path', { d: 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3' }],
     ['path', { d: 'M12 17h.01' }],
   ],
+  settings: [
+    ['line', { x1: 4, x2: 20, y1: 6, y2: 6 }],
+    ['circle', { cx: 9, cy: 6, r: 2 }],
+    ['line', { x1: 4, x2: 20, y1: 12, y2: 12 }],
+    ['circle', { cx: 14, cy: 12, r: 2 }],
+    ['line', { x1: 4, x2: 20, y1: 18, y2: 18 }],
+    ['circle', { cx: 8, cy: 18, r: 2 }],
+  ],
   bookmark: [['path', { d: 'm19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z' }]],
   plus: [
     ['path', { d: 'M5 12h14' }],

@@ -29,10 +29,12 @@ describe('buildCsp', () => {
     expect(buildCsp({ proxyUrl: 'https://p.example/api/v1' })).not.toContain('/api/v1');
   });
 
-  it('names the one other service the app calls from the browser', () => {
+  it('names the other services the app calls from the browser', () => {
     expect(csp['connect-src']).toContain('https://hacker-news.firebaseio.com');
+    expect(csp['connect-src']).toContain('https://archive.org');
     const others = (csp['connect-src'] ?? []).filter((s) => s.startsWith('http'));
     expect(others.sort()).toEqual([
+      'https://archive.org',
       'https://hacker-news.firebaseio.com',
       'https://news-card-proxy.example.workers.dev',
     ]);
@@ -58,6 +60,7 @@ describe('buildCsp', () => {
         'blob:',
         'data:',
         'https://hacker-news.firebaseio.com',
+        'https://archive.org',
       ]);
     }
   });

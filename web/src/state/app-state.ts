@@ -1,10 +1,18 @@
 import type { ArticleModel } from '../core/types.ts';
 import type { FitReport } from '../render/fit.ts';
 import { type CardStyle, defaultStyle } from '../render/style.ts';
+import { DEFAULT_SETTINGS, type PrivacySettings } from './persist.ts';
 
 export type Phase = 'landing' | 'loading' | 'editing';
 export type InputSource = 'url' | 'bookmarklet' | 'paste' | 'manual';
-export type DialogId = 'help' | 'bookmarklet' | 'paste-source' | 'copy-fallback' | 'manual' | null;
+export type DialogId =
+  | 'help'
+  | 'bookmarklet'
+  | 'paste-source'
+  | 'copy-fallback'
+  | 'manual'
+  | 'settings'
+  | null;
 
 export interface Toast {
   id: number;
@@ -24,6 +32,8 @@ export interface AppState {
   input: { url: string; source: InputSource };
   article: ArticleModel | null;
   style: CardStyle;
+  /** Privacy toggles for the optional fallbacks (§5.8, §6.2); persisted by state/persist.ts. */
+  settings: PrivacySettings;
   /** Set while text is being read; `slow` flips on after a few seconds. */
   loading: { host: string; slow: boolean } | null;
   /** A load that ended without a card (shown on the landing page or as an empty state). */
@@ -46,12 +56,13 @@ export interface AppState {
   };
 }
 
-export function initialState(): AppState {
+export function initialState(settings: PrivacySettings = DEFAULT_SETTINGS): AppState {
   return {
     phase: 'landing',
     input: { url: '', source: 'url' },
     article: null,
     style: defaultStyle(),
+    settings,
     loading: null,
     failure: null,
     inputError: null,

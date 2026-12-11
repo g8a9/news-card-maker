@@ -230,4 +230,56 @@ test.describe('the bookmarklet', () => {
     await expect(page.getByLabel('News article link')).toBeVisible();
     expect(page.url()).toBe('http://localhost:4173/');
   });
+
+  test('blocked → the page’s RSS feed rescues a partial card (M9)', async ({ page }) => {
+    const FEED = 'https://www.economy-weekly.test/rss.xml';
+    const blockedWithFeed =
+      '<!doctype html><html><head><title>Just a moment...</title>' +
+      '<link rel="alternate" type="application/rss+xml" href="/rss.xml"></head>' +
+      '<body><div class="cf-chl">Checking your browser</div></body></html>';
+    const rss =
+      '<?xml version="1.0"?><rss version="2.0"><channel><title>Economy Weekly</title>' +
+      `<item><title>Markets rally as rates hold steady</title><link>${BLOCKED}</link>` +
+      '<description>Stocks rose for a third day.</description>' +
+      '<pubDate>Thu, 06 Nov 2026 08:30:00 +0000</pubDate></item></channel></rss>';
+    await mockProxy(page, {
+      pages: {
+        [BLOCKED]: { body: Buffer.from(blockedWithFeed), status: 403 },
+        [FEED]: { body: Buffer.from(rss), type: 'application/rss+xml; charset=utf-8' },
+      },
+    });
+    // No snapshot exists: answer the availability lookup locally instead of hitting the network.
+    await page.route('https://archive.org/**', (route) =>
+      route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ archived_snapshots: {} }),
+      }),
+    );
+    await page.goto('/');
+    await tryLink(page, BLOCKED);
+    await expect(headline(page)).toHaveText('Markets rally as rates hold steady');
+    await settled(page);
+    await expect(page.locator('.banner')).toContainText('RSS feed');
+    await expect(page.locator('.stage-status')).toContainText('RSS feed');
+    await expect(page.locator('#download-btn')).toBeEnabled();
+  });
+
+  test('settings switches persist across a reload (M9)', async ({ page }) => {
+    await mockProxy(page, { pages });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Settings' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Settings' });
+    const google = dialog.getByRole('switch', { name: 'Google favicon fallback' });
+    await expect(google).toHaveAttribute('aria-checked', 'false');
+    await google.click();
+    await expect(google).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Settings' }).getByRole('switch', {
+        name: 'Google favicon fallback',
+      }),
+    ).toHaveAttribute('aria-checked', 'true');
+  });
 });

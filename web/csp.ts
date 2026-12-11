@@ -2,7 +2,8 @@
 // policy is a <meta> tag that vite.config.ts injects into index.html at build time.
 //
 // Keep this list in step with the network endpoints the app really uses (AGENTS.md rule 6) and with the
-// third parties named in the README. The Internet Archive (Phase 2, M9) is added when that fallback lands.
+// third parties named in the README. archive.org answers the Wayback availability lookup directly
+// (CORS *); the snapshot itself is read through the proxy like everything else.
 
 export interface CspOptions {
   /** Base URL of the fetch proxy; its origin is allowed for requests and images. */
@@ -31,7 +32,7 @@ export function buildCsp({ proxyUrl }: CspOptions = {}): string {
     `img-src ${list("'self'", 'blob:', 'data:')}`,
     "font-src 'self' data:",
     // blob: and data: because the exporter reads the card's images back to inline them.
-    `connect-src ${list("'self'", 'blob:', 'data:', 'https://hacker-news.firebaseio.com')}`,
+    `connect-src ${list("'self'", 'blob:', 'data:', 'https://hacker-news.firebaseio.com', 'https://archive.org')}`,
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",

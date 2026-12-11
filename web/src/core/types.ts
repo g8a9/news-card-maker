@@ -165,6 +165,8 @@ export interface ArticleModel {
     hn?: { points: number; comments: number; by: string; linkUrl?: string };
     /** `fromComment`: the pasted link pointed at a comment, and the card shows its post. */
     reddit?: { fromComment: boolean };
+    /** Internet Archive snapshot the card partly came from (image retry prefix, §5.8). */
+    wayback?: { timestamp: string };
   };
 }
 

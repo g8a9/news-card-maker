@@ -1,7 +1,7 @@
-// resolve(url): the orchestration of PLAN.md §3.2 (direct path, the Hacker News and Reddit
-// adapters, and the user-driven paths; feed and Wayback fallbacks arrive with M9). Progressive:
-// the card gets its text first ("content"), then the manifest, images and logos enrich it
-// (M8, §3.2 step 7), each step emitting an update ("image", "logo"), then "done".
+// resolve(url): the orchestration of PLAN.md §3.2/§5.8 (direct path, the Hacker News and Reddit
+// adapters, feed/Wayback fallbacks for blocked or poor pages since M9, and the user-driven
+// paths). Progressive: the card gets its text first ("content"), then the manifest, images and
+// logos enrich it (M8, §3.2 step 7), each step emitting an update ("image", "logo"), then "done".
 import { imageClusters, vibrantColor } from '../brand/palette.ts';
 import { assessPage, type Verdict } from '../core/blocked.ts';
 import { decodeBytes } from '../core/charset.ts';
@@ -11,6 +11,7 @@ import { rank } from '../core/extract/rank.ts';
 import { type ManualInput, manualExtraction } from '../core/manual.ts';
 import { buildModel } from '../core/model.ts';
 import { findOutlet, findOutletById, type Outlet } from '../core/registry.ts';
+import { fold } from '../core/text.ts';
 import type {
   ArticleModel,
   Candidate,
@@ -35,9 +36,16 @@ import {
   redditCanonical,
   redditOembedUrl,
 } from './adapters/reddit.ts';
+import { discoverHomepageFeeds, findFeedMatch } from './feedmatch.ts';
 import { type ImageLoadOptions, loadImage, loadLogo } from './images.ts';
 import { fetchManifest, type ManifestInfo } from './manifest.ts';
 import { fetchText, ProxyRequestError, type TextResult, withRetry } from './proxy.ts';
+import {
+  fetchWaybackExtraction,
+  findWaybackSnapshot,
+  type WaybackSnapshot,
+  waybackImageUrl,
+} from './wayback.ts';
 
 export type PipelineStage = 'content' | 'image' | 'logo' | 'done';
 
@@ -64,6 +72,12 @@ export interface PipelineOptions {
   retryDelayMs?: number;
   /** Offer Google's favicon service as a last-resort logo (default false, §6.2 privacy). */
   googleFavicon?: boolean;
+  /** Use the Internet Archive fallback for blocked pages (default true, §5.8 privacy). */
+  wayback?: boolean;
+  /** Discover feeds from the outlet homepage when needed (default true, §5.8 privacy). */
+  feedDiscovery?: boolean;
+  /** Parser for RSS/Atom/RDF; defaults to the browser's DOMParser. */
+  parseXml?: (xml: string) => Document;
 }
 
 export type PipelineErrorCode =
@@ -125,7 +139,11 @@ export async function resolveArticle(
   const reddit = matchReddit(url);
   if (reddit) return resolveReddit(reddit, url, outlet, options);
 
-  return fromFetched(await readText(url, options), url, outlet, options);
+  // Outlets the registry marks blocked start their fallbacks (registry feeds + Wayback) in
+  // parallel with the direct fetch (§5.8.1); the result is used only if the page disappoints.
+  const early =
+    outlet?.fetch === 'blocked' ? startFallbacks(url, outlet, options, outlet.feeds ?? []) : null;
+  return fromFetched(await readText(url, options), url, outlet, options, early);
 }
 
 /** One page through the proxy, retried once after a transient failure. */
@@ -264,11 +282,146 @@ export async function resolveManual(
   return finish(model, options);
 }
 
+interface FallbackOutcome {
+  feed: Extraction | null;
+  wayback: Extraction | null;
+  snapshot: WaybackSnapshot | null;
+}
+
+const fallbackOptions = (options: PipelineOptions) => ({
+  fetchImpl: options.fetchImpl,
+  signal: options.signal,
+  headers: options.headers,
+});
+
+/** Registry feeds + Wayback in parallel (§5.8). Never rejects: a discarded outcome is fine. */
+function startFallbacks(
+  articleUrl: string,
+  outlet: Outlet | null,
+  options: PipelineOptions,
+  registryFeeds: readonly string[],
+): Promise<FallbackOutcome> {
+  const feed =
+    registryFeeds.length > 0
+      ? findFeedMatch(options.proxyUrl, registryFeeds, articleUrl, outlet, {
+          ...fallbackOptions(options),
+          parseXml: options.parseXml,
+        })
+      : Promise.resolve(null);
+  const wayback = (async (): Promise<{
+    extraction: Extraction | null;
+    snapshot: WaybackSnapshot | null;
+  }> => {
+    if (options.wayback === false) return { extraction: null, snapshot: null };
+    const snapshot = await findWaybackSnapshot(articleUrl, fallbackOptions(options));
+    if (!snapshot) return { extraction: null, snapshot: null };
+    const extraction = await fetchWaybackExtraction(
+      options.proxyUrl,
+      snapshot,
+      articleUrl,
+      outlet,
+      {
+        ...fallbackOptions(options),
+        parseHtml: options.parseHtml,
+      },
+    );
+    return { extraction, snapshot };
+  })();
+  return Promise.all([feed, wayback])
+    .then(([feedExtraction, wb]) => ({
+      feed: feedExtraction,
+      wayback: wb.extraction,
+      snapshot: wb.snapshot,
+    }))
+    .catch(() => ({ feed: null, wayback: null, snapshot: null }));
+}
+
+/** Combines candidate lists from several extractions and re-ranks each field (§5.8.3). */
+function mergeExtractions(base: Extraction, extras: Extraction[]): Extraction {
+  const all = [base, ...extras];
+  const cat = <T>(get: (e: Extraction) => Candidate<T>[]): Candidate<T>[] => all.flatMap(get);
+  const dateKey = (d: { y: number; m: number; d: number }) => `${d.y}-${d.m}-${d.d}`;
+  return {
+    ...base,
+    title: rank(
+      cat((e) => e.title),
+      { key: fold },
+    ),
+    description: rank(
+      cat((e) => e.description),
+      { key: fold },
+    ),
+    kicker: rank(
+      cat((e) => e.kicker),
+      { key: fold },
+    ),
+    siteName: rank(
+      cat((e) => e.siteName),
+      { key: fold },
+    ),
+    authors: rank(
+      cat((e) => e.authors),
+      { key: (a) => a.join('|').toLowerCase() },
+    ),
+    published: rank(
+      cat((e) => e.published),
+      { key: dateKey },
+    ),
+    modified: rank(
+      cat((e) => e.modified),
+      { key: dateKey },
+    ),
+    images: rank(
+      cat((e) => e.images),
+      { key: (i) => i.url, limit: 8 },
+    ),
+    logos: rank(
+      cat((e) => e.logos),
+      { key: (l) => l.url, limit: 8 },
+    ),
+    colors: rank(
+      cat((e) => e.colors),
+      { key: (c) => c, limit: 8 },
+    ),
+    canonical: rank(
+      cat((e) => e.canonical),
+      { key: (u) => u },
+    ),
+    links: {
+      manifest: all.map((e) => e.links.manifest).find((m) => m !== undefined),
+      feeds: [...new Set(all.flatMap((e) => e.links.feeds))],
+      oembed: base.links.oembed,
+      amp: base.links.amp,
+    },
+    warnings: [...new Set(all.flatMap((e) => e.warnings))],
+  };
+}
+
+function fallbackNote(
+  outlet: Outlet | null,
+  finalUrl: string,
+  blocked: boolean,
+  useFeed: boolean,
+  useWayback: boolean,
+): string {
+  const sources = [
+    useFeed ? 'its RSS feed' : null,
+    useWayback ? 'the Internet Archive' : null,
+  ].filter((s): s is string => s !== null);
+  const joined = sources.length === 2 ? `${sources[0]} and ${sources[1]}` : (sources[0] ?? '');
+  if (blocked) {
+    const name = outlet?.name ?? hostOf(finalUrl);
+    return `${name} blocks automated reading. We used ${joined}.`;
+  }
+  return `Some details came from ${joined}.`;
+}
+
 async function fromFetched(
   text: TextResult,
   inputUrl: string,
   outlet: Outlet | null,
   options: PipelineOptions,
+  early: Promise<FallbackOutcome> | null,
 ): Promise<ArticleModel> {
   const decoded = decodeBytes(text.bytes, text.upstreamContentType);
   const doc = (options.parseHtml ?? defaultParse)(decoded.text);
@@ -291,6 +444,61 @@ async function fromFetched(
     extraction,
   );
   if (text.truncated) extraction.warnings.push('page-truncated');
+
+  const needsFallbacks = verdict.blocked || !verdict.hasStructuredTitle || verdict.quality < 0.6;
+  if (needsFallbacks) {
+    const outcome = early
+      ? await early
+      : await startFallbacks(text.finalUrl, outlet, options, outlet?.feeds ?? []);
+    let { feed, wayback: waybackExtraction, snapshot } = outcome;
+
+    // Second pass: feeds the page itself declares, then homepage discovery (§5.8.2a).
+    if (!feed && extraction.links.feeds.length > 0) {
+      feed = await findFeedMatch(options.proxyUrl, extraction.links.feeds, text.finalUrl, outlet, {
+        ...fallbackOptions(options),
+        parseXml: options.parseXml,
+      });
+    }
+    if (!feed && options.feedDiscovery !== false && !options.signal?.aborted) {
+      const discovered = await discoverHomepageFeeds(
+        options.proxyUrl,
+        text.finalUrl,
+        fallbackOptions(options),
+      );
+      if (discovered.length > 0) {
+        feed = await findFeedMatch(options.proxyUrl, discovered, text.finalUrl, outlet, {
+          ...fallbackOptions(options),
+          parseXml: options.parseXml,
+        });
+      }
+    }
+
+    const useFeed = !!feed?.title.length;
+    const useWayback = !!waybackExtraction?.title.length;
+    if (useFeed || useWayback) {
+      const extras = [
+        ...(useFeed && feed ? [feed] : []),
+        ...(useWayback && waybackExtraction ? [waybackExtraction] : []),
+      ];
+      const merged = mergeExtractions(extraction, extras);
+      const provenance: ArticleModel['provenance'] = [];
+      if (extraction.title.length) provenance.push('proxy');
+      if (useFeed) provenance.push('feed');
+      if (useWayback) provenance.push('wayback');
+      if (provenance.length > 0) {
+        const model = buildModel(merged, {
+          inputUrl,
+          finalUrl: text.finalUrl,
+          provenance,
+          outlet,
+          partialNote: fallbackNote(outlet, text.finalUrl, verdict.blocked, useFeed, useWayback),
+          extras: snapshot ? { wayback: { timestamp: snapshot.timestamp } } : undefined,
+        });
+        return finish(model, options, merged.links.manifest);
+      }
+    }
+  }
+
   const model = buildModel(extraction, {
     inputUrl,
     finalUrl: text.finalUrl,
@@ -358,10 +566,16 @@ async function finish(
     decode: options.decode,
   };
 
-  const images = enrichImages(current.imageCandidates, options.proxyUrl, loadOptions, (field) => {
-    current = { ...current, fields: { ...current.fields, image: field } };
-    emit('image', current);
-  });
+  const images = enrichImages(
+    current.imageCandidates,
+    options.proxyUrl,
+    loadOptions,
+    (field) => {
+      current = { ...current, fields: { ...current.fields, image: field } };
+      emit('image', current);
+    },
+    current.extras?.wayback?.timestamp,
+  );
 
   // The manifest runs first so its logo candidate competes in validation (§6.2, §6.5).
   const manifest = (async () => {
@@ -493,23 +707,35 @@ async function enrichImages(
   proxy: string,
   loadOptions: ImageLoadOptions,
   onField: (field: ArticleModel['fields']['image']) => void,
+  waybackTimestamp?: string,
 ): Promise<void> {
   const loaded: Array<Candidate<LoadedImage>> = [];
   await Promise.all(
     candidates.slice(0, 3).map(async (candidate) => {
+      let image: LoadedImage;
       try {
-        const image = await loadImage(proxy, candidate.value, loadOptions);
-        loaded.push({
-          value: image,
-          source: candidate.source,
-          score: candidate.score,
-          note: candidate.note,
-        });
-        loaded.sort((a, b) => b.score - a.score);
-        onField({ value: loaded[0]?.value ?? null, options: [...loaded] });
+        image = await loadImage(proxy, candidate.value, loadOptions);
       } catch {
-        // A broken or blocked image just drops out of the candidate list.
+        // A snapshot wayback card retries a failed image through the Archive (§5.8).
+        if (!waybackTimestamp) return;
+        try {
+          image = await loadImage(
+            proxy,
+            { ...candidate.value, url: waybackImageUrl(waybackTimestamp, candidate.value.url) },
+            loadOptions,
+          );
+        } catch {
+          return; // A broken or blocked image just drops out of the candidate list.
+        }
       }
+      loaded.push({
+        value: image,
+        source: candidate.source,
+        score: candidate.score,
+        note: candidate.note,
+      });
+      loaded.sort((a, b) => b.score - a.score);
+      onField({ value: loaded[0]?.value ?? null, options: [...loaded] });
     }),
   );
 }
