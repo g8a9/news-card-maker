@@ -195,6 +195,25 @@ test.describe('customising', () => {
     );
   });
 
+  test('the Hero, Browser and Strip templates switch from the panel (E1)', async ({ page }) => {
+    await open(page);
+    await page.getByRole('radio', { name: 'Hero' }).click();
+    await expect(page.locator('.stage-scaler .nc-card')).toHaveClass(/nc-t-hero/);
+    await expect(page.locator('.stage-scaler .nc-hero-scrim')).toBeVisible();
+    await settled(page);
+
+    await page.getByRole('radio', { name: 'Browser' }).click();
+    await expect(page.locator('.stage-scaler .nc-card')).toHaveClass(/nc-t-browser/);
+    await expect(page.locator('.stage-scaler .nc-chrome-url')).toContainText('thecourier.test');
+    await settled(page);
+
+    await page.getByRole('radio', { name: 'Strip' }).click();
+    await expect(page.locator('.stage-scaler .nc-card')).toHaveClass(/nc-t-strip/);
+    await expect(page.locator('.stage-scaler .nc-strip-meta')).toContainText('The Courier');
+    await expect(page.locator('.stage-scaler .nc-media')).toBeVisible();
+    await settled(page);
+  });
+
   test('editing the headline updates the card, and reset brings the page value back', async ({
     page,
   }) => {

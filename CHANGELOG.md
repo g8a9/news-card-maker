@@ -5,6 +5,7 @@ All notable changes to this project are listed here, newest first.
 ## Unreleased
 
 - E2: QR code. A **QR code** switch in the Content section puts a scannable QR plate (generated locally with `uqr`, no service involved) at the end of the card's meta line, encoding the full article URL on a white rounded plate so it scans on any theme. Off by default; exports verified to scan at 1× and 2×. Docs/decisions/0013.
+- E1: Hero, Browser and Strip templates. **Hero** puts white text over a full-bleed image with a bottom scrim and a mono-white logo (solid dark field when there is no image). **Browser** wraps Classic in window chrome — traffic-light dots and an address pill with lock, favicon and clean URL. **Strip** is a compact citation row (outlet tile, site · date, two-line headline, optional thumbnail) for slide footers. All in the template picker, the dev gallery and visual snapshots. Docs/decisions/0014.
 
 ## 1.0.0 — 2026-12-11
 

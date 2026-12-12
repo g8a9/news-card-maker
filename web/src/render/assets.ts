@@ -60,6 +60,15 @@ export async function prepareAssets(
     } catch {
       assets.logoSrc = logo.objectUrl;
     }
+    // Hero (§7.2): the logo sits mono-white over the image. An opaque-backed logo would become
+    // a white slab, so those keep the original treatment.
+    if (style.template === 'hero' && stats?.opaqueCorners !== true) {
+      try {
+        assets.logoWhiteSrc = await recolorLogo(logo.objectUrl, '#FFFFFF', isSvgLogo(logo));
+      } catch {
+        assets.logoWhiteSrc = null;
+      }
+    }
   }
 
   if (style.frame.enabled && style.frame.background.kind === 'blur' && image) {

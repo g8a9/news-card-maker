@@ -15,15 +15,18 @@ import {
   type ResolvedSize,
   resolveSize,
 } from './style.ts';
+import { browser } from './templates/browser.ts';
 import { classic } from './templates/classic.ts';
 import { headline } from './templates/headline.ts';
+import { hero } from './templates/hero.ts';
 import { split } from './templates/split.ts';
+import { strip } from './templates/strip.ts';
 import type { Template } from './templates/types.ts';
 
 import './fonts.css';
 import './card.css';
 
-const TEMPLATES: Record<string, Template> = { classic, split, headline };
+const TEMPLATES: Record<string, Template> = { classic, split, headline, hero, browser, strip };
 
 export interface RenderInput {
   article: ArticleModel;
@@ -110,7 +113,7 @@ export function renderCard(input: RenderInput): RenderedCard {
   const parts = buildParts(article, style, content, assets);
   const hasImage = !!parts.media;
 
-  // Split needs width: portrait sizes use the Classic structure. Unknown templates (extras) too.
+  // Split needs width: portrait sizes use the Classic structure. Unknown templates fall back too.
   let template = TEMPLATES[style.template] ?? classic;
   if (template.id === 'split' && orientation === 'portrait') template = classic;
 
@@ -167,7 +170,7 @@ export function renderCard(input: RenderInput): RenderedCard {
       autoU: template.headline.autoU * scale,
     },
   });
-  template.build({ card, parts, size, orientation, hasImage });
+  template.build({ card, parts, article, style, content, assets, size, orientation, hasImage });
 
   let root: HTMLElement = card;
   let width = size.width;

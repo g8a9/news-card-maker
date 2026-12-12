@@ -268,9 +268,12 @@ describe('renderCard: templates', () => {
     expect(r.card.querySelector('.nc-media')).toBeNull();
   });
 
-  it('extras that are not built yet fall back to Classic', () => {
-    const r = render(makeModel(), (s) => (s.template = 'hero'));
-    expect(r.card.dataset.template).toBe('classic');
+  it('the extra templates render as themselves (hero/browser/strip, E1)', () => {
+    for (const template of ['hero', 'browser', 'strip'] as const) {
+      const r = render(makeModel(), (s) => (s.template = template));
+      expect(r.card.dataset.template).toBe(template);
+      expect(r.card.dataset.requested).toBe(template);
+    }
   });
 
   it('Classic sets the media height: 1.91:1 in auto mode, about half the card in fixed landscape', () => {

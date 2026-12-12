@@ -20,11 +20,11 @@ test.describe('dev gallery', () => {
     await page.goto('/dev/gallery.html');
     const reports = await page.evaluate(() => (window as unknown as GalleryWindow).__gallery.ready);
 
-    // 3 templates × 5 themes × 9 sizes for the standard fixture, plus the edge-case fixtures.
+    // 6 templates × 5 themes × 9 sizes for the standard fixture, plus the edge-case fixtures.
     const matrix = reports.filter((r) => r.fixture === 'standard');
-    expect(matrix).toHaveLength(3 * 5 * 9);
+    expect(matrix).toHaveLength(6 * 5 * 9);
     expect(new Set(matrix.map((r) => r.template))).toEqual(
-      new Set(['classic', 'split', 'headline']),
+      new Set(['classic', 'split', 'headline', 'hero', 'browser', 'strip']),
     );
     expect(new Set(matrix.map((r) => r.theme))).toEqual(
       new Set(['light', 'dark', 'brand', 'paper', 'mono']),

@@ -94,6 +94,22 @@ const ICONS = {
     ['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }],
     ['path', { d: 'M7 9h10M7 13h10M7 17h6' }],
   ],
+  'tpl-hero': [
+    ['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }],
+    ['path', { d: 'M3 17l6-6 4 4 3-3 5 5' }],
+    ['path', { d: 'M6 18h12' }],
+  ],
+  'tpl-browser': [
+    ['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }],
+    ['path', { d: 'M3 8.5h18' }],
+    ['circle', { cx: 6.5, cy: 5.75, r: 1, fill: 'currentColor', stroke: 'none' }],
+    ['circle', { cx: 10, cy: 5.75, r: 1, fill: 'currentColor', stroke: 'none' }],
+    ['path', { d: 'M7 13h10M7 17h6' }],
+  ],
+  'tpl-strip': [
+    ['rect', { x: 3, y: 8, width: 18, height: 8, rx: 2 }],
+    ['path', { d: 'M13 11h5M13 14h3' }],
+  ],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;

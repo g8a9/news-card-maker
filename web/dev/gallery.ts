@@ -20,7 +20,7 @@ import {
 } from '../src/render/style.ts';
 import { makeArticle, SPECS } from './synthetic.ts';
 
-const TEMPLATES: TemplateId[] = ['classic', 'split', 'headline'];
+const TEMPLATES: TemplateId[] = ['classic', 'split', 'headline', 'hero', 'browser', 'strip'];
 const THEMES: ThemeId[] = ['light', 'dark', 'brand', 'paper', 'mono'];
 const SIZES: SizePreset[] = ['auto', '16:9', '4:3', '3:2', '1.91:1', '2:1', '1:1', '4:5', '9:16'];
 const EDGE_SIZES: SizePreset[] = ['auto', '16:9', '1:1', '9:16'];
@@ -200,25 +200,32 @@ async function run(): Promise<CardReport[]> {
 
   const scaleFor = (width: number) => Math.min(1, 300 / width);
 
-  // 1. The whole matrix with the standard fixture.
+  // Collect every card first (slots attached up front so fitting measures real layout), then
+  // mount with a small pool: each card awaits image/logo preparation, and at 6 templates the
+  // matrix is ~600 cards — sequential mounting times out the Firefox/WebKit runs.
+  interface Job {
+    slot: HTMLElement;
+    article: ArticleModel;
+    style: CardStyle;
+    fixture: string;
+  }
+  const jobs: Job[] = [];
   const standard = articles.get('standard') as ArticleModel;
   for (const template of TEMPLATES) {
     for (const theme of THEMES) {
       const grid = section(`standard · ${template} · ${theme}`);
       for (const size of SIZES) {
-        const style = styleFor(template, theme, size);
         const slot = document.createElement('figure');
-        grid.append(slot); // attached first: fitting measures real layout
-        const report = await mountCard(slot, standard, style, scaleFor(1200), {
+        grid.append(slot);
+        jobs.push({
+          slot,
+          article: standard,
+          style: styleFor(template, theme, size),
           fixture: 'standard',
         });
-        reports.push(report);
-        caption(slot, report);
       }
     }
   }
-
-  // 2. Edge cases: every other fixture, light and dark, a few sizes.
   for (const spec of SPECS) {
     if (spec.id === 'standard') continue;
     const article = articles.get(spec.id) as ArticleModel;
@@ -226,18 +233,26 @@ async function run(): Promise<CardReport[]> {
       const grid = section(`${spec.id} · ${template}`);
       for (const theme of ['light', 'dark'] as ThemeId[]) {
         for (const size of EDGE_SIZES) {
-          const style = styleFor(template, theme, size);
           const slot = document.createElement('figure');
           grid.append(slot);
-          const report = await mountCard(slot, article, style, scaleFor(1200), {
-            fixture: spec.id,
-          });
-          reports.push(report);
-          caption(slot, report);
+          jobs.push({ slot, article, style: styleFor(template, theme, size), fixture: spec.id });
         }
       }
     }
   }
+  let next = 0;
+  const workers = Array.from({ length: 6 }, async () => {
+    for (;;) {
+      const job = jobs[next++];
+      if (!job) return;
+      const report = await mountCard(job.slot, job.article, job.style, scaleFor(1200), {
+        fixture: job.fixture,
+      });
+      reports.push(report);
+      caption(job.slot, report);
+    }
+  });
+  await Promise.all(workers);
 
   const bad = reports.filter((r) => r.escapes.length > 0 || r.fit.overflow);
   const hid = reports.filter((r) => r.fit.hidden.length > 0).length;

@@ -14,6 +14,8 @@ export interface RenderAssets {
   /** Featured-image palette for the Image theme, computed when the loaded image has none. */
   imagePalette?: string[];
   logoSrc?: string | null;
+  /** Mono-white logo for the Hero template's top-start corner; null when not applicable. */
+  logoWhiteSrc?: string | null;
   /** The logo has its own opaque background (app-icon style): round its corners. */
   logoOpaque?: boolean;
   frameBlurSrc?: string | null;
@@ -59,7 +61,11 @@ function masthead(
   assets: RenderAssets,
 ): HTMLElement | null {
   const logo = effective(article.fields.logo);
-  const candidate = assets.logoSrc ?? logo?.objectUrl ?? null;
+  const candidate =
+    (style.template === 'hero' ? assets.logoWhiteSrc : undefined) ??
+    assets.logoSrc ??
+    logo?.objectUrl ??
+    null;
   const src = candidate && isSafeUrl(candidate) ? candidate : null;
   const wantLogo = style.show.logo;
   const kind = logo?.ref.kind;

@@ -38,6 +38,8 @@ async function openCard(page: Page) {
 }
 
 test.describe('axe audits (M11)', () => {
+  // Axe analysis under full parallel load can exceed the 30s default in WebKit.
+  test.setTimeout(120_000);
   test('landing page', async ({ page }) => {
     await mockProxy(page, { pages });
     await page.goto('/');

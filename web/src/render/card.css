@@ -309,6 +309,226 @@
   padding-inline: calc(var(--u) * 6 * var(--density));
 }
 
+/* ---- Hero --------------------------------------------------------------------------------- */
+/* biome-ignore lint/style/noDescendingSpecificity: template classes are mutually exclusive on the card root, so this cannot conflict with other templates' rules */
+.nc-t-hero .nc-media {
+  block-size: var(--media-h);
+}
+.nc-fixed.nc-t-hero .nc-media {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.nc-hero-empty {
+  flex: none;
+  inline-size: 100%;
+  block-size: var(--media-h);
+  background: #141416;
+}
+.nc-fixed.nc-t-hero .nc-hero-empty {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+}
+.nc-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.38) 0%, transparent 24%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.45) 32%, transparent 65%);
+}
+.nc-hero-top {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  padding: calc(var(--u) * 4 * var(--density)) calc(var(--u) * 5 * var(--density));
+}
+.nc-t-hero .nc-site {
+  color: #ffffff;
+}
+.nc-hero-body {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  flex: none;
+  justify-content: flex-end;
+  max-block-size: calc(100% - var(--u) * 10);
+}
+.nc-t-hero .nc-text {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.nc-auto.nc-t-hero .nc-text {
+  overflow: hidden;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: template classes are mutually exclusive on the card root, so this cannot conflict with other templates' rules */
+.nc-t-hero .nc-headline,
+.nc-t-hero .nc-kicker {
+  color: #ffffff;
+}
+.nc-t-hero .nc-deck {
+  color: rgba(255, 255, 255, 0.86);
+}
+.nc-t-hero .nc-meta {
+  color: rgba(255, 255, 255, 0.78);
+}
+.nc-t-hero .nc-meta-url {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* ---- Browser ------------------------------------------------------------------------------ */
+.nc-browser-window {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
+.nc-chrome {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 1.3) calc(var(--u) * 2.5);
+  background: var(--bg);
+  border-bottom: calc(var(--u) * 0.12) solid var(--rule);
+}
+.nc-chrome-dots {
+  display: flex;
+  gap: calc(var(--u) * 0.9);
+  flex: none;
+}
+.nc-chrome-dot {
+  inline-size: calc(var(--u) * 1.1);
+  block-size: calc(var(--u) * 1.1);
+  border-radius: 50%;
+}
+.nc-dot-r {
+  background: #ff5f57;
+}
+.nc-dot-y {
+  background: #febc2e;
+}
+.nc-dot-g {
+  background: #28c840;
+}
+.nc-chrome-pill {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1);
+  block-size: calc(var(--u) * 3.2);
+  padding-inline: calc(var(--u) * 1.6);
+  border-radius: calc(var(--u) * 1.6);
+  background: rgba(128, 128, 128, 0.16);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 1.4);
+  line-height: 1.2;
+}
+.nc-chrome-lock {
+  flex: none;
+  inline-size: calc(var(--u) * 1.4);
+  block-size: calc(var(--u) * 1.4);
+}
+.nc-chrome-fav {
+  flex: none;
+  inline-size: calc(var(--u) * 1.7);
+  block-size: calc(var(--u) * 1.7);
+  object-fit: contain;
+  border-radius: calc(var(--u) * 0.3);
+}
+.nc-chrome-fav-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--u) * 1.7);
+  block-size: calc(var(--u) * 1.7);
+  border-radius: calc(var(--u) * 0.3);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: calc(var(--u) * 1.1);
+  line-height: 1;
+}
+.nc-chrome-url {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* ---- Strip -------------------------------------------------------------------------------- */
+.nc-t-strip {
+  justify-content: center;
+}
+.nc-strip {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2.4);
+  padding: calc(var(--u) * 3 * var(--density)) calc(var(--u) * 4 * var(--density));
+}
+.nc-strip-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--u) * 8);
+  block-size: calc(var(--u) * 8);
+  border-radius: calc(var(--u) * 1.2);
+  overflow: hidden;
+  background: var(--rule);
+}
+.nc-strip-icon-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  padding: calc(var(--u) * 0.8);
+}
+.nc-strip-icon-letter {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: calc(var(--u) * 3.6);
+  line-height: 1;
+  color: var(--ink);
+}
+.nc-strip-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 0.6);
+}
+.nc-strip-meta {
+  font-size: calc(var(--u) * 1.4);
+  line-height: 1.3;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: template classes are mutually exclusive on the card root, so this cannot conflict with other templates' rules */
+.nc-t-strip .nc-headline {
+  font-size: calc(var(--u) * var(--hu, 2.6));
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: template classes are mutually exclusive on the card root, so this cannot conflict with other templates' rules */
+.nc-t-strip .nc-media {
+  flex: none;
+  inline-size: calc(var(--u) * 16);
+  block-size: calc(var(--u) * 9);
+  border-radius: calc(var(--u) * 0.9);
+}
+
 /* Fixed Classic cards are tight: shave the vertical padding and gaps so a deck can still fit.
    (Placed after the other templates so it does not precede less specific .nc-body rules.) */
 .nc-fixed.nc-t-classic .nc-body {

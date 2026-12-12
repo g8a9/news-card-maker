@@ -46,10 +46,14 @@ export function fitCard(card: HTMLElement): FitReport {
   for (const cls of Object.values(HIDE_CLASS)) card.classList.remove(cls);
   card.style.removeProperty('--deck-lines');
 
-  if (!fixed || !text || !card.isConnected) {
+  // Hero in auto height is still bounded (its height comes from the image block, not the text),
+  // so it fits like a fixed card, searching down from the auto size instead of up to maxU.
+  const heroAuto = card.classList.contains('nc-t-hero');
+  if ((!fixed && !heroAuto) || !text || !card.isConnected) {
     card.style.setProperty('--hu', String(autoU));
     return { fixed, headlineU: autoU, deckLines: 3, hidden: [], overflow: false };
   }
+  const hiBound = fixed ? maxU : autoU;
 
   const set = (u: number) => card.style.setProperty('--hu', String(Math.round(u * 100) / 100));
   const setDeck = (lines: number) => card.style.setProperty('--deck-lines', String(lines));
@@ -60,14 +64,14 @@ export function fitCard(card: HTMLElement): FitReport {
     hidden.push(field);
   };
 
-  /** Largest size in [floor, maxU] that fits, or null when even `floor` overflows. */
+  /** Largest size in [floor, hiBound] that fits, or null when even `floor` overflows. */
   const search = (floor: number): number | null => {
-    set(maxU);
-    if (!overflows(text)) return maxU;
+    set(hiBound);
+    if (!overflows(text)) return hiBound;
     set(floor);
     if (overflows(text)) return null;
     let lo = floor;
-    let hi = maxU;
+    let hi = hiBound;
     for (let i = 0; i < 8; i++) {
       const mid = (lo + hi) / 2;
       set(mid);

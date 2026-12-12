@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 // Baselines are per platform (fonts render differently on each system) and kept for Chromium. Without a
 // baseline for the current platform the tests are skipped; create them with
 //   VISUAL_BASELINES=1 npx playwright test visual --project=chromium --update-snapshots
-const TEMPLATES = ['classic', 'split', 'headline'];
+const TEMPLATES = ['classic', 'split', 'headline', 'hero', 'browser', 'strip'];
 const THEMES = ['light', 'dark', 'brand', 'paper', 'mono'];
 const SIZES = ['auto', '16:9'];
 
@@ -15,6 +15,8 @@ type ExportWindow = Window & {
 };
 
 test.describe('exported PNG', () => {
+  // Snapdom exports under full parallel load can take far longer than the 30s default.
+  test.setTimeout(120_000);
   test.skip(
     ({ browserName }) => browserName !== 'chromium',
     'visual baselines are kept for Chromium only',
