@@ -41,7 +41,9 @@ async function whenReady(root: HTMLElement): Promise<void> {
 async function capture(node: HTMLElement, options: CaptureOptions): Promise<Blob> {
   // Capture an unscaled clone in an off-screen host: the stage's preview transform must not leak in.
   const host = h('div', {
+    class: 'capture-host',
     'aria-hidden': 'true',
+    inert: true,
     style: {
       position: 'fixed',
       top: '0',

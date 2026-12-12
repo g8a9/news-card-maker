@@ -14,7 +14,9 @@ const pages = {
 };
 
 async function expectNoViolations(page: Page, where: string) {
-  const results = await new AxeBuilder({ page }).analyze();
+  // Exclude snapdom's off-screen capture clones (inert, aria-hidden): they are export
+  // scaffolding, not page content, and WebKit's axe scans them anyway.
+  const results = await new AxeBuilder({ page }).exclude('.capture-host').analyze();
   const summary = results.violations.map((v) => ({
     rule: v.id,
     impact: v.impact,

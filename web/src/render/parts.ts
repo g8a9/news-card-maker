@@ -5,6 +5,7 @@ import type { ArticleModel } from '../core/types.ts';
 import { effective } from '../core/types.ts';
 import type { CardContent } from './content.ts';
 import { h, isSafeUrl } from './h.ts';
+import { splitHighlight } from './highlight.ts';
 import { qrSvg } from './qr.ts';
 import type { CardStyle } from './style.ts';
 
@@ -39,7 +40,13 @@ export function buildParts(
   return {
     masthead: masthead(article, style, content, assets),
     kicker: content.kicker ? kicker(content.kicker) : null,
-    headline: h('h1', { class: 'nc-headline' }, content.title),
+    headline: h(
+      'h1',
+      { class: 'nc-headline' },
+      ...splitHighlight(content.title).map((s) =>
+        s.marked ? h('mark', { class: 'nc-mark' }, s.text) : s.text,
+      ),
+    ),
     deck: content.description ? h('p', { class: 'nc-deck' }, content.description) : null,
     meta: meta(article, style, content),
     media: media(article, style, assets),

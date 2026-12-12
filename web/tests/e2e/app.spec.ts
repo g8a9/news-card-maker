@@ -248,6 +248,37 @@ test.describe('customising', () => {
     await expect(field).toHaveValue(HEADLINE);
   });
 
+  test('==text== in the headline renders highlighted, and the Highlight button wraps the selection (E3)', async ({
+    page,
+  }) => {
+    await open(page);
+    const field = page.getByLabel('Headline', { exact: true });
+    await field.fill('Council approves ==harbour tram== line after late vote');
+    const mark = page.locator('.stage-scaler .nc-mark');
+    await expect(mark).toHaveText('harbour tram');
+    await expect(mark).toBeVisible();
+    const bg = await mark.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+
+    // The button wraps the current selection…
+    await field.fill(HEADLINE);
+    await expect(mark).toHaveCount(0);
+    await field.evaluate((el) => {
+      const input = el as HTMLTextAreaElement;
+      const start = input.value.indexOf('harbour');
+      input.focus();
+      input.setSelectionRange(start, start + 'harbour tram'.length);
+    });
+    await page.getByRole('button', { name: 'Highlight selection' }).click();
+    await expect(field).toHaveValue('Council approves ==harbour tram== line after late vote');
+    await expect(mark).toHaveText('harbour tram');
+
+    // …and clicking again with the restored selection removes the markers.
+    await page.getByRole('button', { name: 'Highlight selection' }).click();
+    await expect(field).toHaveValue(HEADLINE);
+    await expect(mark).toHaveCount(0);
+  });
+
   test('the alternatives menu offers the other headlines, labelled by source', async ({ page }) => {
     await open(page, KURIER);
     await expect(page.locator('.stage-scaler .nc-headline')).toHaveText(

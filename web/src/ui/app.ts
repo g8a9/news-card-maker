@@ -523,7 +523,10 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
         if (instant && (await updateHistory(url, { thumbnail: instant })))
           window.dispatchEvent(new Event('ncm-history-changed'));
 
-        // Then upgrade to a capture of the whole card, while it is still on stage.
+        // Then upgrade to a capture of the whole card, while it is still on stage. Deferred a
+        // moment: the capture clone briefly lives in the DOM, and there is no reason to race
+        // the user's first seconds of editing (or an accessibility audit) with it.
+        await new Promise((resolve) => setTimeout(resolve, 2000));
         if (store.get().input.url !== url) return;
         const node = stage.target();
         if (!node) return;

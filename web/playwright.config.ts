@@ -8,7 +8,9 @@ export default defineConfig({
   testDir: './tests/e2e',
   // Visual baselines are per platform and browser: fonts and text rendering differ between systems.
   snapshotPathTemplate: '{testDir}/__snapshots__/{platform}/{projectName}/{arg}{ext}',
-  expect: { toMatchSnapshot: { maxDiffPixelRatio: 0.005 } },
+  // Soft expects poll; 15s (not the 5s default) because the fully-parallel suite on a loaded
+  // machine regularly needs longer for a page to reach the awaited state (snapdom exports, axe).
+  expect: { timeout: 15_000, toMatchSnapshot: { maxDiffPixelRatio: 0.005 } },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

@@ -150,6 +150,53 @@ function textControl(
   input.addEventListener('input', () => store.set((s) => setOverride(s, name, input.value)));
 
   const reset = resetButton(store, name);
+  // E3: wrap the selection (or the word at the caret) in ==…== so it renders highlighted.
+  // Clicking again on an already-highlighted selection removes the markers.
+  const highlightBtn =
+    control.id === 'title'
+      ? h(
+          'button',
+          {
+            type: 'button',
+            class: 'btn btn-ghost btn-sm',
+            title: 'Highlight the selected words',
+            'aria-label': 'Highlight selection',
+            on: {
+              click: () => {
+                let { selectionStart: start, selectionEnd: end, value } = input;
+                if (start === null || end === null) return;
+                if (start === end) {
+                  const word = /[^\s==]+/g;
+                  let m: RegExpExecArray | null;
+                  while ((m = word.exec(value)) !== null) {
+                    if (start >= m.index && start <= m.index + m[0].length) {
+                      start = m.index;
+                      end = m.index + m[0].length;
+                      break;
+                    }
+                  }
+                  if (start === end) return;
+                }
+                const selected = value.slice(start, end);
+                const wrappedBefore = value.slice(Math.max(0, start - 2), start) === '==';
+                const wrappedAfter = value.slice(end, end + 2) === '==';
+                const next =
+                  wrappedBefore && wrappedAfter
+                    ? value.slice(0, start - 2) + selected + value.slice(end + 2)
+                    : value.slice(0, start) + `==${selected}==` + value.slice(end);
+                input.value = next;
+                store.set((s) => setOverride(s, name, next));
+                input.focus();
+                input.setSelectionRange(
+                  wrappedBefore && wrappedAfter ? start - 2 : start + 2,
+                  wrappedBefore && wrappedAfter ? end - 2 : end + 2,
+                );
+              },
+            },
+          },
+          'Highlight',
+        )
+      : null;
   const toggle = showToggle(store, control, control.show);
   const alt = control.alternatives
     ? h('select', {
@@ -165,7 +212,7 @@ function textControl(
   });
 
   const body = h('div', { class: 'field-body' }, input, alt);
-  const { el } = shell(control, body, id, [reset, toggle?.sw ?? null]);
+  const { el } = shell(control, body, id, [highlightBtn, reset, toggle?.sw ?? null]);
 
   const kind = control.id === 'description' ? 'description' : 'title';
   let altSignature = '';

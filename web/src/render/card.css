@@ -173,6 +173,16 @@
   overflow-wrap: anywhere;
   hyphens: auto;
 }
+/* Marker highlight (E3): solid accent block with its contrasting ink — readable on every
+   theme and export-safe (no blending); cloned padding across line breaks. */
+.nc-mark {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: calc(var(--u) * 0.18);
+  padding: 0 calc(var(--u) * 0.12);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 .nc-card:lang(ja) .nc-headline,
 .nc-card:lang(zh) .nc-headline,
 .nc-card:lang(ko) .nc-headline {

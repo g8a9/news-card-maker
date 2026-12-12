@@ -3,6 +3,7 @@ import { daysBetween, formatDate, today } from '../core/dates.ts';
 import { formatAuthors } from '../core/text.ts';
 import { type ArticleModel, effective } from '../core/types.ts';
 import { displayUrl } from '../core/url.ts';
+import { plainHeadline } from './highlight.ts';
 import type { CardStyle } from './style.ts';
 
 export interface CardContent {
@@ -97,5 +98,5 @@ export function cardContent(
 export function altText(content: CardContent): string {
   const from = content.siteName ? ` from ${content.siteName}` : '';
   const when = content.date ? ` (${content.date})` : '';
-  return `News headline${from}: “${content.title}”${when}`;
+  return `News headline${from}: “${plainHeadline(content.title)}”${when}`;
 }
