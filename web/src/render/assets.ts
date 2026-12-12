@@ -1,7 +1,7 @@
 // Prepares the pre-baked assets a card needs (PLAN.md §6.4, §7.6, §8.4): a grayscale or dimmed
 // image, a recoloured logo, a blurred frame backdrop. Everything is a canvas-derived data URL, so the
 // exported PNG never depends on CSS filters or masks.
-import { bakeImage, blurredBackdrop } from '../brand/imagefx.ts';
+import { bakeDuotone, bakeImage, blurredBackdrop, duotoneColorsFor } from '../brand/imagefx.ts';
 import { chooseTreatment, isSvgLogo, logoStats, recolorLogo } from '../brand/logo.ts';
 import { imageClusters } from '../brand/palette.ts';
 import { buildTheme } from '../brand/theme.ts';
@@ -37,7 +37,10 @@ export async function prepareAssets(
       assets.imageSrc =
         filter === 'grayscale' || filter === 'dim'
           ? await bakeImage(image.objectUrl, filter)
-          : image.objectUrl;
+          : filter === 'duotone'
+            ? // The ramp follows the card's resolved accent (user swatch or brand colour).
+              await bakeDuotone(image.objectUrl, duotoneColorsFor(tokens.accent))
+            : image.objectUrl;
     } catch {
       assets.imageSrc = image.objectUrl;
     }

@@ -27,6 +27,72 @@ function canvasFor(img: HTMLImageElement): {
 
 export type BakedFilter = 'grayscale' | 'dim';
 
+// ---- Duotone (E5): luminance mapped onto a brand shadow → highlight ramp --------------------
+
+type Rgb = [number, number, number];
+
+function hexToRgb(hex: string): Rgb | null {
+  const m = /^#?([0-9a-fA-F]{6})$/.exec(hex.trim());
+  if (!m) return null;
+  const n = Number.parseInt(m[1] as string, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbToHex([r, g, b]: Rgb): string {
+  const part = (v: number) => Math.round(v).toString(16).padStart(2, '0');
+  return `#${part(r)}${part(g)}${part(b)}`;
+}
+
+export interface DuotoneColors {
+  shadow: string;
+  highlight: string;
+}
+
+/** The duotone ramp for an accent colour: deeply darkened for shadows, whitened for highlights. */
+export function duotoneColorsFor(accentHex: string): DuotoneColors {
+  const rgb = hexToRgb(accentHex) ?? [31, 41, 55];
+  const shadow: Rgb = rgb.map((v) => v * 0.45) as Rgb;
+  const highlight: Rgb = rgb.map((v) => v + (255 - v) * 0.88) as Rgb;
+  return { shadow: rgbToHex(shadow), highlight: rgbToHex(highlight) };
+}
+
+/** One pixel of the ramp: luminance interpolated between the shadow and highlight colours. */
+export function duotonePixel(r: number, g: number, b: number, shadow: Rgb, highlight: Rgb): Rgb {
+  const t = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return shadow.map((s, i) => Math.round(s + ((highlight[i] as number) - s) * t)) as Rgb;
+}
+
+/** Bakes the duotone ramp into the image (cached per source + colours, like bakeImage). */
+export function bakeDuotone(src: string, colors: DuotoneColors): Promise<string> {
+  const key = `${src}|duotone|${colors.shadow}|${colors.highlight}`;
+  let cached = cache.get(key);
+  if (!cached) {
+    cached = (async () => {
+      const shadow = hexToRgb(colors.shadow) ?? [10, 10, 20];
+      const highlight = hexToRgb(colors.highlight) ?? [240, 240, 245];
+      const { canvas, ctx } = canvasFor(await loadImage(src));
+      const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = frame.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const [r, g, b] = duotonePixel(
+          d[i] as number,
+          d[i + 1] as number,
+          d[i + 2] as number,
+          shadow,
+          highlight,
+        );
+        d[i] = r;
+        d[i + 1] = g;
+        d[i + 2] = b;
+      }
+      ctx.putImageData(frame, 0, 0);
+      return canvas.toDataURL('image/jpeg', 0.92);
+    })();
+    cache.set(key, cached);
+  }
+  return cached;
+}
+
 export function bakeImage(src: string, filter: BakedFilter): Promise<string> {
   const key = `${src}|${filter}`;
   let cached = cache.get(key);

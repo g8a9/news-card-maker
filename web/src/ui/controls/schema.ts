@@ -330,6 +330,7 @@ export const SECTIONS: Section[] = [
           { value: 'none', label: 'None' },
           { value: 'grayscale', label: 'Greyscale' },
           { value: 'dim', label: 'Dim' },
+          { value: 'duotone', label: 'Duotone' },
         ],
         visibleIf: hasImageLayout,
       },

@@ -10,6 +10,7 @@ All notable changes to this project are listed here, newest first.
 - E3: headline highlighting. Wrap words in `==…==` in the headline field (or use the new **Highlight** button on the selection) to render them as a marker highlight in the accent colour. Docs/decisions/0016.
 - E4: copy citation and alt text. The editor's ⋯ menu gains **Copy citation…** (Plain, Markdown, APA 7, MLA 9, Chicago and BibTeX, built from the card's headline, outlet, authors, date and link) and **Copy alt text** (the generated alt string, ready for slide apps). Docs/decisions/0017.
 - **Copy link** and **Copy citation** are now action-bar buttons (link icon / quote icon) next to Copy image and Download, instead of ⋯ menu items; the menu keeps Copy alt text, Open original and Share.
+- E5: duotone image filter. **Image filter → Duotone** bakes the featured image into a two-colour ramp derived from the card's accent/brand colour (darkened shadow to whitened highlight), pre-baked on canvas like Greyscale/Dim and re-tinting with the accent swatch. Docs/decisions/0018.
 
 ## 1.0.0 — 2026-12-11
 

@@ -233,6 +233,16 @@ test.describe('customising', () => {
     expect(await heightAt()).toBeGreaterThan(before * 1.4);
   });
 
+  test('the Duotone image filter bakes the featured image (E5)', async ({ page }) => {
+    await open(page);
+    const img = page.locator('.stage-scaler .nc-media img');
+    await expect(img).toHaveAttribute('src', /^blob:/);
+    await page.locator('#section-style-head').click(); // the Style section starts closed
+    await page.getByLabel('Image filter').selectOption('duotone');
+    await expect(img).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+    await settled(page);
+  });
+
   test('editing the headline updates the card, and reset brings the page value back', async ({
     page,
   }) => {
