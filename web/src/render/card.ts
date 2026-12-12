@@ -101,7 +101,9 @@ export function renderCard(input: RenderInput): RenderedCard {
   const assets = input.assets ?? {};
   const size = resolveSize(style.size);
   const orientation = orientationOf(size);
-  const unit = size.width / 100;
+  // The unit is anchored to the 1200 design width, NOT the chosen card width (ADR 0015):
+  // changing the width then reflows the layout (text wraps more/less) instead of zooming.
+  const unit = 12;
   const fixed = size.height !== null;
 
   const content = cardContent(article, style, {

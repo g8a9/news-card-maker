@@ -37,7 +37,7 @@ describe('renderCard: structure', () => {
     expect(card.querySelector('.nc-masthead img.nc-logo-wordmark')).not.toBeNull();
   });
 
-  it('sizes everything in u: --u is width / 100, fixed sizes set --h', () => {
+  it('sizes everything in u: --u is anchored at the 1200 design width (ADR 0015), fixed sizes set --h', () => {
     const auto = render();
     expect(auto.card.style.getPropertyValue('--w')).toBe('1200px');
     expect(auto.card.style.getPropertyValue('--u')).toBe('12px');
@@ -47,7 +47,13 @@ describe('renderCard: structure', () => {
     });
     expect(fixed.card.style.getPropertyValue('--w')).toBe('1080px');
     expect(fixed.card.style.getPropertyValue('--h')).toBe('1080px');
-    expect(fixed.card.style.getPropertyValue('--u')).toBe('10.8px');
+    // A narrower card keeps the same font metrics, so text rewraps instead of zooming.
+    expect(fixed.card.style.getPropertyValue('--u')).toBe('12px');
+    const narrow = render(makeModel(), (s) => {
+      s.size = { preset: 'auto', width: 600, height: null };
+    });
+    expect(narrow.card.style.getPropertyValue('--w')).toBe('600px');
+    expect(narrow.card.style.getPropertyValue('--u')).toBe('12px');
     expect(fixed.card.className).toContain('nc-fixed');
     expect(fixed.size).toEqual({ width: 1080, height: 1080 });
   });

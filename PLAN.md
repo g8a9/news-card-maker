@@ -764,7 +764,7 @@ Tokens become CSS variables on the card root: `--bg --ink --muted --rule --accen
   - **Extracted text only ever goes in through `textContent`.**
   - Images use blob or data URLs only.
   - A CI guard (`scripts/check-no-innerhtml.ts`) fails the build if `innerHTML`/`outerHTML =`/`insertAdjacentHTML` appear in `web/src` outside an allowlist.
-- Card root: `<article class="nc-card nc-t-classic" lang dir style="--w:1200px; --u:12px">`. Every template dimension is a multiple of **`--u` = width / 100** (in px, set from JS), so the card scales with its width without container queries.
+- Card root: `<article class="nc-card nc-t-classic" lang dir style="--w:1200px; --u:12px">`. Every template dimension is a multiple of **`--u`** (in px, set from JS), anchored to the 1200 design width rather than the chosen card width (ADR 0015, amending the original width/100 rule): changing the width reflows the layout instead of zooming it.
 - Logical width defaults to **1200**.
 - **Preview:** a `.stage-scaler` with `transform: scale(s)`, where `s = min(1, availableW / cardW, availableH / cardH)`. Its wrapper is sized to the scaled dimensions. Export always captures the unscaled node.
 - **Frame:** the optional `.nc-frame` wrapper (§7.6). The export target is the frame when it's enabled, otherwise the card.

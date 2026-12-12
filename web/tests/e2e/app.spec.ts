@@ -214,6 +214,25 @@ test.describe('customising', () => {
     await settled(page);
   });
 
+  test('changing the width rewraps the text instead of zooming it (ADR 0015)', async ({ page }) => {
+    await open(page);
+    const headline = page.locator('.stage-scaler .nc-headline');
+    const heightAt = () => headline.evaluate((el) => (el as HTMLElement).offsetHeight);
+    const before = await heightAt();
+
+    await page.getByLabel('Width', { exact: true }).fill('600');
+    await settled(page);
+    const card = page.locator('.stage-scaler .nc-card');
+    await expect
+      .poll(() => card.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--w')))
+      .toBe('600px');
+    await expect
+      .poll(() => card.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--u')))
+      .toBe('12px');
+    // Same font metrics on a narrower card: the headline wraps to more lines (taller), not smaller.
+    expect(await heightAt()).toBeGreaterThan(before * 1.4);
+  });
+
   test('editing the headline updates the card, and reset brings the page value back', async ({
     page,
   }) => {

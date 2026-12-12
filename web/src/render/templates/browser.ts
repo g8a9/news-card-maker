@@ -73,7 +73,7 @@ export const browser: Template = {
     if (ctx.size.height !== null) {
       const mediaH = Number.parseFloat(windowEl.style.getPropertyValue('--media-h'));
       if (Number.isFinite(mediaH)) {
-        const chromePx = 6 * (ctx.size.width / 100);
+        const chromePx = 6 * 12; // chrome is ~6u tall; u is anchored at 12px (ADR 0015)
         windowEl.style.setProperty('--media-h', `${Math.max(96, mediaH - chromePx)}px`);
       }
     }
