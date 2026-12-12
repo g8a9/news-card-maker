@@ -1,5 +1,11 @@
 // The app: wires the store, the pipeline, the two views (landing and editor), shortcuts and dialogs.
 import { hasBookmarklet, readBookmarklet } from '../bookmarklet/receive.ts';
+import {
+  CITATION_FORMATS,
+  type CitationFormat,
+  type CitationInput,
+  formatCitation,
+} from '../core/citation.ts';
 import { toIsoDate } from '../core/dates.ts';
 import type { ManualInput } from '../core/manual.ts';
 import { findOutletById, type Outlet } from '../core/registry.ts';
@@ -23,6 +29,8 @@ import {
   resolveFromHtml,
   resolveManual,
 } from '../net/pipeline.ts';
+import { altText, cardContent } from '../render/content.ts';
+import { plainHeadline } from '../render/highlight.ts';
 import { resolveSize } from '../render/style.ts';
 import {
   type AppState,
@@ -46,6 +54,7 @@ import {
 import { createStore, type Store } from '../state/store.ts';
 import type { PanelDeps } from './controls/build.ts';
 import { bookmarkletDialog } from './dialogs/bookmarklet.ts';
+import { citationDialog } from './dialogs/citation.ts';
 import { copyFallbackDialog, holdFallbackBlob } from './dialogs/copy-fallback.ts';
 import { helpDialog } from './dialogs/help.ts';
 import { createDialogHost } from './dialogs/host.ts';
@@ -555,6 +564,55 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
     },
   });
 
+  // ---- Citation and alt text (E4) -------------------------------------------------------------
+  const citationInput = (): CitationInput | null => {
+    const { article } = store.get();
+    if (!article) return null;
+    return {
+      title: plainHeadline(effective(article.fields.title) ?? ''),
+      siteName: effective(article.fields.siteName),
+      authors: effective(article.fields.authors) ?? [],
+      published: effective(article.fields.published),
+      url: article.citeUrl,
+      accessed: new Date(),
+    };
+  };
+  const writeClipboard = async (text: string): Promise<boolean> => {
+    try {
+      if (!navigator.clipboard?.writeText) return false;
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const copyCitation = async (format: CitationFormat): Promise<void> => {
+    const input = citationInput();
+    if (!input) return;
+    const label = CITATION_FORMATS.find((f) => f.id === format)?.label ?? format;
+    const ok = await writeClipboard(formatCitation(format, input));
+    pushToast(
+      store,
+      ok ? `Copied ${label} citation` : 'Could not copy to the clipboard',
+      ok ? 'success' : 'error',
+    );
+  };
+  const copyAltText = async (): Promise<void> => {
+    const s = store.get();
+    if (!s.article) return;
+    const content = cardContent(s.article, s.style, {
+      hostLocale: deps.hostLocale,
+      now: new Date(),
+      width: resolveSize(s.style.size).width,
+    });
+    const ok = await writeClipboard(altText(content));
+    pushToast(
+      store,
+      ok ? 'Copied alt text' : 'Could not copy to the clipboard',
+      ok ? 'success' : 'error',
+    );
+  };
+
   const openRecent = (item: HistoryItem) => {
     pendingShare = { style: item.style, overrides: item.overrides as ShareOverrides };
     pendingShareFor = item.url;
@@ -572,6 +630,7 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
     submit: (t) => void submit(t),
     newCard,
     openDialog,
+    copyAltText: () => void copyAltText(),
     copyLink: () => {
       // Built from current state, so the freshest style and edits are in the link even inside
       // the 400 ms debounce window of the address-bar sync below.
@@ -593,6 +652,13 @@ export function createApp(root: HTMLElement, deps: AppDeps): App {
 
   createDialogHost(store, {
     help: helpDialog,
+    citation: () =>
+      citationDialog({
+        copy: (format) => {
+          closeDialog();
+          void copyCitation(format);
+        },
+      }),
     settings: () => settingsDialog(store),
     'copy-fallback': () => copyFallbackDialog(() => void exportActions.download('png')),
     bookmarklet: () =>

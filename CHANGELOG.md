@@ -8,6 +8,7 @@ All notable changes to this project are listed here, newest first.
 - E1: Hero, Browser and Strip templates. **Hero** puts white text over a full-bleed image with a bottom scrim and a mono-white logo (solid dark field when there is no image). **Browser** wraps Classic in window chrome — traffic-light dots and an address pill with lock, favicon and clean URL. **Strip** is a compact citation row (outlet tile, site · date, two-line headline, optional thumbnail) for slide footers. All in the template picker, the dev gallery and visual snapshots. Docs/decisions/0014.
 - Width now reflows the card instead of zooming it: the `--u` unit is anchored to the 1200 design width (12px) at every card width, so narrowing the card wraps the text to more lines at the same font size (and vice versa). Docs/decisions/0015.
 - E3: headline highlighting. Wrap words in `==…==` in the headline field (or use the new **Highlight** button on the selection) to render them as a marker highlight in the accent colour. Docs/decisions/0016.
+- E4: copy citation and alt text. The editor's ⋯ menu gains **Copy citation…** (Plain, Markdown, APA 7, MLA 9, Chicago and BibTeX, built from the card's headline, outlet, authors, date and link) and **Copy alt text** (the generated alt string, ready for slide apps). Docs/decisions/0017.
 
 ## 1.0.0 — 2026-12-11
 

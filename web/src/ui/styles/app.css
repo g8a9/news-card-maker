@@ -813,6 +813,13 @@ textarea.input {
   overflow: hidden;
   opacity: 0;
 }
+.citation-list {
+  display: grid;
+  gap: 8px;
+}
+.citation-format {
+  justify-content: flex-start;
+}
 .preset-note {
   min-block-size: 18px;
   font-size: 13px;

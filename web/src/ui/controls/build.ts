@@ -167,13 +167,14 @@ function textControl(
                 if (start === null || end === null) return;
                 if (start === end) {
                   const word = /[^\s==]+/g;
-                  let m: RegExpExecArray | null;
-                  while ((m = word.exec(value)) !== null) {
+                  let m = word.exec(value);
+                  while (m !== null) {
                     if (start >= m.index && start <= m.index + m[0].length) {
                       start = m.index;
                       end = m.index + m[0].length;
                       break;
                     }
+                    m = word.exec(value);
                   }
                   if (start === end) return;
                 }
@@ -182,8 +183,8 @@ function textControl(
                 const wrappedAfter = value.slice(end, end + 2) === '==';
                 const next =
                   wrappedBefore && wrappedAfter
-                    ? value.slice(0, start - 2) + selected + value.slice(end + 2)
-                    : value.slice(0, start) + `==${selected}==` + value.slice(end);
+                    ? `${value.slice(0, start - 2)}${selected}${value.slice(end + 2)}`
+                    : `${value.slice(0, start)}==${selected}==${value.slice(end)}`;
                 input.value = next;
                 store.set((s) => setOverride(s, name, next));
                 input.focus();

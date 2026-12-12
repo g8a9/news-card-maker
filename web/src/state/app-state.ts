@@ -12,6 +12,7 @@ export type DialogId =
   | 'copy-fallback'
   | 'manual'
   | 'settings'
+  | 'citation'
   | null;
 
 export interface Toast {

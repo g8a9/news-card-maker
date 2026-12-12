@@ -18,6 +18,7 @@ export interface EditorDeps {
   newCard(): void;
   openDialog(id: Exclude<DialogId, null>): void;
   copyLink(): void;
+  copyAltText(): void;
   openOriginal(): void;
 }
 
@@ -237,6 +238,8 @@ export function createEditor(store: Store<AppState>, deps: EditorDeps): Editor {
     moreBtn,
     () => [
       { label: 'Copy link to this card', run: deps.copyLink },
+      { label: 'Copy citation…', run: () => deps.openDialog('citation') },
+      { label: 'Copy alt text', run: deps.copyAltText },
       { label: 'Open original', run: deps.openOriginal },
       ...(canShareImages() ? [{ label: 'Share…', run: () => void deps.actions.share() }] : []),
     ],
