@@ -223,6 +223,32 @@ export function createEditor(store: Store<AppState>, deps: EditorDeps): Editor {
       ? [{ label: 'WebP', run: () => void deps.actions.download('webp') }]
       : []),
   ]);
+  const copyLinkBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'btn btn-secondary',
+      id: 'copy-link-btn',
+      'aria-label': 'Copy link to this card',
+      title: 'Copy link to this card',
+      on: { click: deps.copyLink },
+    },
+    icon('link', 16),
+    'Copy link',
+  );
+  const citationBtn = h(
+    'button',
+    {
+      type: 'button',
+      class: 'btn btn-secondary',
+      id: 'citation-btn',
+      'aria-label': 'Copy citation…',
+      title: 'Copy citation…',
+      on: { click: () => deps.openDialog('citation') },
+    },
+    icon('quote', 16),
+    'Copy citation',
+  );
   const moreBtn = h(
     'button',
     {
@@ -237,8 +263,6 @@ export function createEditor(store: Store<AppState>, deps: EditorDeps): Editor {
   const moreMenu = createMenu(
     moreBtn,
     () => [
-      { label: 'Copy link to this card', run: deps.copyLink },
-      { label: 'Copy citation…', run: () => deps.openDialog('citation') },
       { label: 'Copy alt text', run: deps.copyAltText },
       { label: 'Open original', run: deps.openOriginal },
       ...(canShareImages() ? [{ label: 'Share…', run: () => void deps.actions.share() }] : []),
@@ -251,6 +275,8 @@ export function createEditor(store: Store<AppState>, deps: EditorDeps): Editor {
     { class: 'actionbar' },
     CAN_COPY ? copyBtn : null,
     downloadMenu,
+    copyLinkBtn,
+    citationBtn,
     moreMenu,
     readout,
   );
@@ -292,6 +318,8 @@ export function createEditor(store: Store<AppState>, deps: EditorDeps): Editor {
       const ready = !!a && s.phase === 'editing' && !blocked;
       copyBtn.disabled = !ready;
       downloadBtn.disabled = !ready;
+      copyLinkBtn.disabled = !ready;
+      citationBtn.disabled = !ready;
       moreBtn.disabled = !ready;
       const m = s.ui.measured;
       const guard = ready && m ? deps.actions.plan(s) : null;

@@ -62,6 +62,16 @@ const ICONS = {
     ['path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' }],
   ],
   check: [['path', { d: 'M20 6 9 17l-5-5' }]],
+  quote: [
+    [
+      'path',
+      {
+        d: 'M10 8c-3 1-5 3.5-5 7v1h5v-6H7.5c.3-1.4 1.3-2.2 2.5-2.6V8zm9 0c-3 1-5 3.5-5 7v1h5v-6h-2.5c.3-1.4 1.3-2.2 2.5-2.6V8z',
+        fill: 'currentColor',
+        stroke: 'none',
+      },
+    ],
+  ],
   enter: [
     ['polyline', { points: '9 10 4 15 9 20' }],
     ['path', { d: 'M20 4v7a4 4 0 0 1-4 4H4' }],

@@ -40,8 +40,20 @@ test.describe('copy citation and alt text (E4)', () => {
       `News headline from The Courier: “${HEADLINE}” (Nov 6, 2026)`,
     );
 
+    // The Copy link button puts the shareable URL (with #s= state) on the clipboard.
+    await page.getByRole('button', { name: 'Copy link to this card' }).click();
+    await expect(page.getByText('Link copied')).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toContain(`?url=${encodeURIComponent(COURIER)}`);
+    expect(link).toContain('#s=');
+
+    // Copy link / Copy citation are action-bar buttons now, not ⋯ menu items.
+    await expect(page.getByRole('button', { name: 'Copy link to this card' })).toBeVisible();
     await page.locator('#more-btn').click();
-    await page.getByRole('menuitem', { name: 'Copy citation…' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Copy link to this card' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'Copy citation…' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Copy citation…' }).click();
     const dialog = page.getByRole('dialog', { name: 'Copy citation' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'APA 7' }).click();
@@ -52,8 +64,7 @@ test.describe('copy citation and alt text (E4)', () => {
     expect(apa).toContain(HEADLINE);
     expect(apa).toContain(COURIER);
 
-    await page.locator('#more-btn').click();
-    await page.getByRole('menuitem', { name: 'Copy citation…' }).click();
+    await page.getByRole('button', { name: 'Copy citation…' }).click();
     await page
       .getByRole('dialog', { name: 'Copy citation' })
       .getByRole('button', { name: 'BibTeX' })

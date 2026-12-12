@@ -946,7 +946,7 @@ copyButton.addEventListener('click', () => {
   - **Top bar** (52 px): wordmark (back to the landing page), a compact URL field (shows `citeUrl`; Enter reloads), and on the right New, Bookmarklet and Help (`?`).
   - **Stage** (flexible width): dark background with a faint dot grid and a checkerboard behind transparent areas, the preview centred.
     - **Status line** under the preview: provenance and warnings, for example "Loaded from The Economist's RSS feed · image unavailable · [Add image]".
-    - **Action bar:** **Copy image** (primary), **Download ▾** (PNG, JPEG, WebP), **⋯** (Copy link to this card, Open original, and later Copy citation and Copy alt text). Pixel readout, e.g. "2400 × 1350 px".
+    - **Action bar:** **Copy image** (primary), **Download ▾** (PNG, JPEG, WebP), **Copy link** and **Copy citation** buttons (promoted from the ⋯ menu 2026-12-12), **⋯** (Copy alt text, Open original, Share…). Pixel readout, e.g. "2400 × 1350 px".
   - **Panel** (360 px, scrolls): collapsible sections Content, Layout, Style, Frame, Export.
 - **Below 1024 px:** the stage goes on top at full width, the action bar sticks to the bottom, and the panel becomes a bottom sheet with tabs.
 - **Progressive loading:** a shimmer skeleton in the Classic layout, with fields fading in as they arrive. Clicking a text element in the preview focuses its field in the panel. Dragging the image in the preview moves its focal point.
