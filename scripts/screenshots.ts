@@ -105,15 +105,24 @@ async function main(): Promise<void> {
     await settled(page);
     cards.push(await exportPng(page));
 
+    await page.getByRole('radio', { name: 'Light' }).click();
+    await page.getByRole('radio', { name: 'Hero' }).click();
+    await settled(page);
+    cards.push(await exportPng(page));
+
+    await page.getByRole('radio', { name: 'Browser' }).click();
+    await settled(page);
+    cards.push(await exportPng(page));
+
     const montage = await context.newPage();
     const images = cards
       .map((png) => `<img src="data:image/png;base64,${png.toString('base64')}" alt="">`)
       .join('');
-    await montage.setViewportSize({ width: 1500, height: 560 });
+    await montage.setViewportSize({ width: 1720, height: 620 });
     await montage.setContent(`<!doctype html><meta charset="utf-8"><style>
       html { background: radial-gradient(circle at 20% 0%, #26262b, #0d0d0f 70%); }
-      body { margin: 0; padding: 36px; display: flex; gap: 28px; align-items: center; justify-content: center; box-sizing: border-box; min-height: 560px; }
-      img { width: 440px; height: auto; border-radius: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+      body { margin: 0; padding: 36px; display: flex; gap: 24px; align-items: center; justify-content: center; box-sizing: border-box; min-height: 620px; }
+      img { width: 300px; height: auto; border-radius: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
     </style>${images}`);
     await montage.waitForFunction(() =>
       [...document.images].every((img) => img.complete && img.naturalWidth > 0),
